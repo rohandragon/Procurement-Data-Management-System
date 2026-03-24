@@ -1,0 +1,2621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Divisional Engineer's Office, Kuliyapitiya — Procurement System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Mulish:wght@300;400;500;600;700&family=Noto+Sans+Sinhala:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+/* ═══════════════════════ TOKENS ═══════════════════════ */
+:root {
+  --navy:    #0b1f3a;
+  --navy2:   #132d52;
+  --navy3:   #1e4070;
+  --sky:     #e8f2ff;
+  --sky2:    #d0e4ff;
+  --accent:  #1a6ef5;
+  --accent2: #4b8ef7;
+  --gold:    #e8a020;
+  --gold2:   #f5c55a;
+  --green:   #1aad6e;
+  --green2:  #e0f7ee;
+  --purple:  #6b3ec9;
+  --purple2: #ede8fc;
+  --purple3: #3a1c7a;
+  --danger:  #e03c3c;
+  --danger2: #fde8e8;
+  --ink:     #0d1b2e;
+  --ink2:    #334d6e;
+  --ink3:    #7a93b0;
+  --surface: #ffffff;
+  --bg:      #f0f5fc;
+  --bg2:     #e2ecf9;
+  --border:  #d0dff0;
+  --border2: #b8cfe8;
+  --radius:  12px;
+  --shadow:  0 2px 16px rgba(11,31,58,.08);
+  --shadow-md: 0 6px 28px rgba(11,31,58,.13);
+  --shadow-lg: 0 16px 56px rgba(11,31,58,.18);
+}
+
+
+
+/* ═══════════════════════ YEAR MANAGER ════════════════════ */
+.year-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 10px 16px; margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.year-bar-label {
+  font-size: 9px; font-weight: 800; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--ink3); margin-right: 4px; white-space: nowrap;
+}
+.year-btn {
+  padding: 6px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+  border: 1.5px solid var(--border); background: var(--bg);
+  color: var(--ink2); transition: all .17s; font-family: 'JetBrains Mono', monospace;
+}
+.year-btn.active {
+  background: linear-gradient(135deg, var(--navy), var(--navy2));
+  border-color: var(--navy); color: #fff;
+  box-shadow: 0 3px 12px rgba(11,31,58,.22);
+}
+.year-btn:hover:not(.active) { background: var(--bg2); border-color: var(--border2); }
+.year-add-btn {
+  padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 700;
+  background: linear-gradient(135deg, var(--green), #28b87a);
+  color: #fff; border: none; box-shadow: 0 2px 10px rgba(26,173,110,.25);
+  transition: all .17s;
+}
+.year-add-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(26,173,110,.35); }
+.year-del-btn {
+  padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 700;
+  background: var(--danger2); color: var(--danger); border: 1.5px solid rgba(224,60,60,.2);
+  margin-left: 2px; transition: all .17s;
+}
+.year-del-btn:hover { background: rgba(224,60,60,.17); }
+
+/* ═══════════════════════ VENDOR BUTTON ══════════════════ */
+.vendor-list {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; min-height: 0;
+}
+.vendor-chip {
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; cursor: pointer;
+  background: var(--sky); border: 1.5px solid var(--sky2);
+  color: var(--accent); transition: all .15s;
+}
+.vendor-chip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.vendor-chip.del-mode { background: var(--danger2); color: var(--danger); border-color: rgba(224,60,60,.25); }
+.vendor-chip.del-mode:hover { background: var(--danger); color: #fff; }
+.vendor-mgr-overlay {
+  position: fixed; inset: 0; background: rgba(11,31,58,.55);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2000; opacity: 0; pointer-events: none;
+  transition: opacity .22s; backdrop-filter: blur(5px); padding: 20px;
+}
+.vendor-mgr-overlay.open { opacity: 1; pointer-events: all; }
+.vendor-mgr {
+  background: var(--surface); border-radius: 16px;
+  width: 100%; max-width: 480px;
+  box-shadow: var(--shadow-lg); border: 1.5px solid var(--border); overflow: hidden;
+  transform: translateY(18px) scale(.97);
+  transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+}
+.vendor-mgr-overlay.open .vendor-mgr { transform: translateY(0) scale(1); }
+.vendor-mgr-head {
+  background: linear-gradient(135deg, var(--navy), var(--navy2));
+  padding: 18px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.vendor-mgr-title { font-family: 'Playfair Display', serif; font-size: 18px; color: #fff; font-weight: 600; }
+.vendor-mgr-body { padding: 22px 24px; }
+.vendor-add-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.vendor-add-row input { flex: 1; }
+.vendor-add-row button {
+  padding: 10px 16px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: none;
+  white-space: nowrap; transition: all .17s;
+}
+.vendor-add-row button:hover { transform: translateY(-1px); }
+.vendor-chips-list { display: flex; flex-wrap: wrap; gap: 7px; min-height: 40px; }
+.vendor-entry-chip {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 10px 5px 13px; border-radius: 20px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  font-size: 12px; font-weight: 700; color: var(--ink2);
+}
+.vendor-entry-chip button {
+  background: none; border: none; color: var(--ink3); font-size: 12px;
+  cursor: pointer; padding: 0 2px; line-height: 1;
+  transition: color .15s;
+}
+.vendor-entry-chip button:hover { color: var(--danger); }
+.vendor-select-hint { font-size: 11px; color: var(--ink3); margin-bottom: 12px; }
+
+/* ═══════════════════════ DOWNLOAD PANEL ══════════════════ */
+.dl-panel {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 18px 24px; margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.dl-panel-title {
+  font-size: 9px; font-weight: 800; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--ink3); margin-bottom: 14px;
+}
+.dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dl-section {
+  background: var(--bg); border-radius: 10px;
+  padding: 14px 16px; border: 1.5px solid var(--border);
+}
+.dl-section-label {
+  font-size: 9px; font-weight: 800; letter-spacing: 2px;
+  text-transform: uppercase; margin-bottom: 10px;
+}
+.dl-section-label.current { color: var(--accent); }
+.dl-section-label.final { color: var(--gold); }
+.dl-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+
+/* ═══════════════════════ RESET ════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Mulish', 'IskoolaPota', 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.55;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+button { cursor: pointer; font-family: inherit; border: none; transition: all .17s; }
+input, select, textarea {
+  font-family: inherit;
+  font-size: 13.5px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 10px 13px;
+  width: 100%;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(26,110,245,.11);
+}
+input::placeholder { color: var(--ink3); }
+
+/* ═══════════════════════ HEADER ═══════════════════════ */
+header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 55%, var(--navy3) 100%);
+  padding: 0 32px;
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 4px 24px rgba(11,31,58,.28);
+}
+.header-inner {
+  max-width: 1360px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 74px; padding: 8px 0; gap: 16px;
+}
+.logo { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.logo-icon {
+  width: 48px; height: 48px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 4px 16px rgba(232,160,32,.42);
+}
+.logo-text { display: flex; flex-direction: column; gap: 1px; }
+.logo-org {
+  font-size: 8.5px; color: rgba(255,255,255,.38);
+  letter-spacing: 2.5px; text-transform: uppercase; font-weight: 700;
+}
+.logo-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 16.5px; font-weight: 700; color: #fff; line-height: 1.2;
+}
+.logo-dept { font-size: 10px; color: var(--gold2); font-weight: 600; margin-top: 1px; }
+
+.header-right { display: flex; align-items: center; gap: 16px; }
+.hm-item { text-align: right; }
+.hm-label { font-size: 8.5px; color: rgba(255,255,255,.32); letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-bottom: 2px; }
+.hm-value { font-family: 'JetBrains Mono', monospace; font-size: 15px; color: var(--gold2); font-weight: 500; }
+.hm-divider { width: 1px; height: 32px; background: rgba(255,255,255,.1); flex-shrink: 0; }
+.header-date { font-size: 11px; color: rgba(255,255,255,.35); font-weight: 500; white-space: nowrap; }
+
+/* Language toggle */
+.lang-switch {
+  display: flex; gap: 2px;
+  background: rgba(255,255,255,.09);
+  border-radius: 10px; padding: 3px;
+  border: 1px solid rgba(255,255,255,.1);
+}
+.lang-btn {
+  padding: 5px 14px; border-radius: 8px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .5px;
+  color: rgba(255,255,255,.45);
+  background: transparent;
+  transition: all .17s;
+}
+.lang-btn.active {
+  background: var(--gold);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(232,160,32,.45);
+}
+.lang-btn:hover:not(.active) { color: rgba(255,255,255,.8); background: rgba(255,255,255,.08); }
+
+/* ═══════════════════════ MAIN ════════════════════════ */
+main { max-width: 1360px; margin: 0 auto; padding: 28px 32px 64px; }
+
+/* ═══════════════════════ STATS ════════════════════════ */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+.stat-card {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 18px 22px;
+  position: relative; overflow: hidden;
+  transition: transform .2s, box-shadow .2s;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--stat-color, var(--accent));
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.stat-label { font-size: 9px; color: var(--ink3); letter-spacing: 2.5px; text-transform: uppercase; font-weight: 700; margin-bottom: 8px; }
+.stat-val { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--stat-color, var(--accent)); line-height: 1; font-weight: 700; }
+.stat-sub { font-size: 11px; color: var(--ink3); margin-top: 5px; }
+
+/* Grand total banner */
+.grand-banner {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 50%, var(--navy3) 100%);
+  border-radius: var(--radius); padding: 20px 28px; margin-bottom: 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  box-shadow: var(--shadow-md);
+}
+.gb-left .gb-title { font-family: 'Playfair Display', serif; font-size: 17px; color: #fff; font-weight: 600; }
+.gb-left .gb-sub { font-size: 10.5px; color: rgba(255,255,255,.38); margin-top: 3px; }
+.gb-right { display: flex; gap: 36px; align-items: flex-end; }
+.gb-item { text-align: right; }
+.gb-label { font-size: 8.5px; color: rgba(255,255,255,.38); letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+.gb-val { font-family: 'JetBrains Mono', monospace; font-size: 19px; color: var(--gold2); font-weight: 500; }
+.gb-val.big { font-size: 26px; color: #fff; }
+
+/* ═══════════════════════ CATEGORY TABS ═══════════════ */
+.cat-tabs {
+  display: flex; gap: 0; margin-bottom: 18px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 5px;
+  box-shadow: var(--shadow);
+}
+.cat-tab {
+  flex: 1; padding: 13px 18px; border-radius: 9px;
+  font-size: 13.5px; font-weight: 700;
+  color: var(--ink3); background: transparent;
+  transition: all .2s; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: inherit;
+}
+.cat-tab:hover { background: var(--bg); color: var(--ink2); }
+.cat-tab.np-active {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; box-shadow: 0 4px 14px rgba(26,110,245,.3);
+}
+.cat-tab.rs-active {
+  background: linear-gradient(135deg, var(--purple), #8b5ef8);
+  color: #fff; box-shadow: 0 4px 14px rgba(107,62,201,.3);
+}
+.tab-count {
+  font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 8px;
+  background: rgba(255,255,255,.22); min-width: 20px; text-align: center;
+}
+
+/* ═══════════════════════ PANEL ════════════════════════ */
+.panel {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  overflow: hidden; margin-bottom: 20px;
+}
+.panel-header {
+  padding: 16px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ph-np { background: linear-gradient(90deg, #0d2444 0%, #1a4070 100%); }
+.ph-rs { background: linear-gradient(90deg, #2c1760 0%, #4a2090 100%); }
+.panel-title { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 600; color: #fff; }
+.panel-subtitle { font-size: 11px; color: rgba(255,255,255,.38); margin-top: 2px; }
+.panel-body { padding: 22px 24px; }
+
+/* ═══════════════════════ FORM GRID ════════════════════ */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 2.6fr 0.9fr 1.1fr 1.1fr auto;
+  gap: 12px; align-items: end;
+}
+.form-label {
+  display: block; font-size: 9.5px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px;
+}
+.fl-np { color: var(--accent); }
+.fl-rs { color: var(--purple); }
+.req { color: var(--danger); margin-left: 1px; }
+
+/* ═══════════════════════ SUBCATEGORY SECTIONS ════════ */
+.subcat-section {
+  margin-bottom: 0;
+}
+.subcat-divider {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0 10px; margin-bottom: 10px; margin-top: 4px;
+}
+.subcat-divider-line { flex: 1; height: 1.5px; background: var(--border); }
+.subcat-label-np {
+  font-size: 8.5px; font-weight: 800; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--accent);
+  background: var(--sky); border: 1.5px solid var(--sky2);
+  padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+}
+.subcat-label-rs {
+  font-size: 8.5px; font-weight: 800; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--purple);
+  background: var(--purple2); border: 1.5px solid #d4c3f8;
+  padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+}
+.form-grid-dates {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px; align-items: end; margin-bottom: 8px;
+}
+.form-grid-q1 {
+  display: grid;
+  grid-template-columns: 1.5fr 2.6fr 0.9fr 1.1fr 1.1fr;
+  gap: 12px; align-items: end; margin-bottom: 0;
+}
+.form-grid-item-details {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px; align-items: end;
+}
+@media (max-width: 1060px) {
+  .form-grid-item-details { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 700px) {
+  .form-grid-item-details { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .form-grid-item-details { grid-template-columns: 1fr; }
+}
+.amt-total-display {
+  border-radius: 9px; padding: 10px 13px; min-height: 43px;
+  font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; flex-direction: column; justify-content: center;
+  text-align: center;
+}
+.amt-total-np { background: linear-gradient(135deg,#e8f2ff,#d0e4ff); border: 1.5px solid var(--accent); color: var(--navy); }
+.amt-total-rs { background: linear-gradient(135deg,var(--purple2),#d4c3f8); border: 1.5px solid var(--purple); color: var(--purple3); }
+.amt-total-label { font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 800; opacity: .6; margin-bottom: 2px; }
+.form-submit-row { display: flex; gap: 10px; align-items: center; padding-top: 8px; }
+.form-submit-row .btn { flex: 1; }
+
+.amt-display {
+  border-radius: 9px; padding: 10px 13px; min-height: 43px;
+  font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 600;
+  display: flex; align-items: center;
+}
+.amt-np { background: var(--sky); border: 1.5px solid var(--sky2); color: var(--navy); }
+.amt-rs { background: var(--purple2); border: 1.5px solid #d4c3f8; color: var(--purple3); }
+
+.clear-btn {
+  padding: 7px 14px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+  background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.15);
+  color: rgba(255,255,255,.55);
+}
+.clear-btn:hover { background: rgba(255,255,255,.15); color: rgba(255,255,255,.9); }
+
+/* ═══════════════════════ BUTTONS ══════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 18px; border-radius: 9px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .3px;
+  white-space: nowrap; font-family: inherit; transition: all .17s;
+}
+.btn-np {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; box-shadow: 0 4px 14px rgba(26,110,245,.28);
+  width: 100%; justify-content: center;
+}
+.btn-np:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,110,245,.38); }
+.btn-rs {
+  background: linear-gradient(135deg, var(--purple), #8b5ef8);
+  color: #fff; box-shadow: 0 4px 14px rgba(107,62,201,.28);
+  width: 100%; justify-content: center;
+}
+.btn-rs:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(107,62,201,.38); }
+.btn-save-np { background: linear-gradient(135deg, var(--green), #22c47e); color: #fff; flex: 1; justify-content: center; }
+.btn-save-np:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(26,173,110,.3); }
+.btn-save-rs { background: linear-gradient(135deg, var(--purple), #8b5ef8); color: #fff; flex: 1; justify-content: center; }
+.btn-save-rs:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(107,62,201,.3); }
+.btn-cancel { background: var(--bg2); color: var(--ink2); border: 1.5px solid var(--border); }
+.btn-cancel:hover { background: var(--border); }
+.btn-sm { padding: 6px 11px; font-size: 11.5px; border-radius: 7px; }
+.btn-edit { background: rgba(26,110,245,.1); color: var(--accent); border: 1.5px solid rgba(26,110,245,.2); }
+.btn-edit:hover { background: rgba(26,110,245,.18); border-color: var(--accent); }
+.btn-del { background: var(--danger2); color: var(--danger); border: 1.5px solid rgba(224,60,60,.2); }
+.btn-del:hover { background: rgba(224,60,60,.17); }
+.btn-docx { background: linear-gradient(135deg, #2b5eb8, #3a7bd5); color: #fff; box-shadow: 0 3px 11px rgba(43,94,184,.22); }
+.btn-docx:hover { transform: translateY(-1px); box-shadow: 0 5px 18px rgba(43,94,184,.32); }
+.btn-xlsx { background: linear-gradient(135deg, var(--green), #28b87a); color: #fff; box-shadow: 0 3px 11px rgba(26,173,110,.22); }
+.btn-xlsx:hover { transform: translateY(-1px); box-shadow: 0 5px 18px rgba(26,173,110,.32); }
+
+/* ═══════════════════════ TOOLBAR ═════════════════════ */
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+  padding: 14px 22px; border-bottom: 1.5px solid var(--border);
+  background: var(--bg);
+}
+.toolbar-left { display: flex; align-items: center; gap: 10px; }
+.toolbar-right { display: flex; align-items: center; gap: 8px; }
+.search-wrap { position: relative; }
+.search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink3); font-size: 13px; pointer-events: none; }
+.search-input { padding-left: 34px; width: 250px; }
+.result-count { font-size: 11.5px; color: var(--ink3); white-space: nowrap; font-weight: 600; }
+
+/* ═══════════════════════ TABLE ═══════════════════════ */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.thead-np { background: linear-gradient(90deg, #0d2444, #1a4070); }
+.thead-rs { background: linear-gradient(90deg, #2c1760, #4a2090); }
+th {
+  padding: 12px 15px; text-align: left;
+  font-size: 8.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(255,255,255,.58); white-space: nowrap;
+  cursor: pointer; user-select: none;
+}
+th:hover { color: rgba(255,255,255,.95); }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .11s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--sky); }
+td { padding: 12px 15px; color: var(--ink2); vertical-align: middle; }
+td.td-no { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink3); width: 44px; }
+td.td-brand { font-weight: 700; color: var(--ink); font-size: 13.5px; }
+td.td-mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--ink); }
+td.td-amount { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 700; color: var(--navy); }
+.actions-cell { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+
+/* Table section header */
+.tbl-section-label {
+  padding: 10px 20px 6px;
+  font-size: 9px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase;
+}
+.lbl-np { color: var(--accent); }
+.lbl-rs { color: var(--purple); border-top: 2px solid var(--border); padding-top: 14px; }
+
+/* Table footer */
+.tbl-footer {
+  padding: 13px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.tf-np { background: linear-gradient(90deg, #0d2444, #1a4070); }
+.tf-rs { background: linear-gradient(90deg, #2c1760, #4a2090); }
+.tf-left { font-size: 11.5px; color: rgba(255,255,255,.42); font-weight: 600; }
+.tf-label { font-size: 9px; color: rgba(255,255,255,.4); letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-right: 12px; }
+.tf-val { font-family: 'JetBrains Mono', monospace; font-size: 19px; color: var(--gold2); font-weight: 500; }
+
+/* Empty state */
+.empty-state { padding: 56px 20px; text-align: center; color: var(--ink3); }
+.empty-icon { font-size: 42px; margin-bottom: 12px; opacity: .28; }
+.empty-title { font-size: 15px; font-weight: 700; color: var(--ink2); margin-bottom: 5px; }
+.empty-sub { font-size: 12.5px; }
+
+/* ═══════════════════════ MODAL ═══════════════════════ */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(11,31,58,.55);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; opacity: 0; pointer-events: none;
+  transition: opacity .22s; backdrop-filter: blur(5px); padding: 20px;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface); border-radius: 16px;
+  width: 100%; max-width: 600px;
+  box-shadow: var(--shadow-lg); border: 1.5px solid var(--border); overflow: hidden;
+  transform: translateY(22px) scale(.97);
+  transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+.modal-head {
+  padding: 20px 26px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.mh-np { background: linear-gradient(135deg, var(--navy), var(--navy2)); }
+.mh-rs { background: linear-gradient(135deg, #2c1760, #4a2090); }
+.modal-title { font-family: 'Playfair Display', serif; font-size: 19px; color: #fff; font-weight: 600; }
+.modal-close { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.65); font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.modal-close:hover { background: rgba(255,255,255,.2); color: #fff; }
+.modal-body { padding: 26px; }
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 18px; }
+.mf { grid-column: 1/-1; }
+.modal-amt-box {
+  border-radius: 10px; padding: 13px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.mab-np { background: var(--sky); border: 1.5px solid var(--sky2); }
+.mab-rs { background: var(--purple2); border: 1.5px solid #d4c3f8; }
+.mab-label { font-size: 9.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+.mab-label.np { color: var(--accent); }
+.mab-label.rs { color: var(--purple); }
+.mab-val { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 500; color: var(--navy); }
+.modal-actions { display: flex; gap: 10px; }
+
+/* Confirm */
+.conf-body-inner { padding: 28px 26px; text-align: center; }
+.conf-emoji { font-size: 44px; margin-bottom: 12px; }
+.conf-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 600; margin-bottom: 8px; color: var(--ink); }
+.conf-msg { font-size: 12.5px; color: var(--ink3); margin-bottom: 22px; line-height: 1.6; }
+.conf-actions { display: flex; gap: 10px; justify-content: center; }
+
+/* ═══════════════════════ TOAST ════════════════════════ */
+#toasts { position: fixed; bottom: 22px; right: 22px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast {
+  padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; gap: 9px; box-shadow: var(--shadow-lg);
+  transform: translateX(120%); opacity: 0; transition: all .3s cubic-bezier(.34,1.5,.64,1);
+  pointer-events: all; min-width: 200px; font-family: inherit;
+}
+.toast.show { transform: translateX(0); opacity: 1; }
+.toast-ok   { background: var(--navy); color: #fff; }
+.toast-err  { background: var(--danger); color: #fff; }
+.toast-warn { background: var(--gold); color: #fff; }
+
+/* ═══════════════════════ ANIMATIONS ══════════════════ */
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.anim { animation: fadeUp .3s ease both; }
+.stagger > *:nth-child(1) { animation: fadeUp .3s .03s ease both; }
+.stagger > *:nth-child(2) { animation: fadeUp .3s .07s ease both; }
+.stagger > *:nth-child(3) { animation: fadeUp .3s .11s ease both; }
+
+/* ═══════════════════════ RESPONSIVE ══════════════════ */
+@media (max-width: 1060px) {
+  .form-grid { grid-template-columns: 1fr 1fr 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr 1fr; }
+  main { padding: 22px 18px 48px; }
+  header { padding: 0 18px; }
+}
+@media (max-width: 700px) {
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .grand-banner { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .gb-right { gap: 20px; flex-wrap: wrap; }
+  .logo-dept { display: none; }
+  .header-date { display: none; }
+}
+@media (max-width: 480px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr; }
+}
+
+/* ── Iskoola Pota — Sinhala Unicode typing ── */
+@font-face {
+  font-family: 'IskoolaPota';
+  src: local('Iskoola Pota'), local('IskoolaPota'), local('iskpota');
+  unicode-range: U+0D80-0DFF, U+200C, U+200D, U+25CC;
+}
+/* Apply Iskoola Pota to all text inputs when body is in Sinhala mode */
+body[lang="si"] input[type="text"],
+body[lang="si"] input:not([type]),
+body[lang="si"] textarea,
+body[lang="si"] #vendor-new-input {
+  font-family: 'IskoolaPota', 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif !important;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🏛️</div>
+      <div class="logo-text">
+        <div class="logo-org" id="t-org-label">Divisional Engineer's Office</div>
+        <div class="logo-name" id="t-org-name">Divisional Engineer's Office, Kuliyapitiya</div>
+        <div class="logo-dept" id="t-system-name">Procurement Data Entry System</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="hm-item">
+        <div class="hm-label" id="t-hdr-items">Total Items</div>
+        <div class="hm-value" id="hdr-count">0</div>
+      </div>
+      <div class="hm-divider"></div>
+      <div class="hm-item">
+        <div class="hm-label" id="t-hdr-grand">Grand Total</div>
+        <div class="hm-value" id="hdr-total">Rs. 0.00</div>
+      </div>
+      <div class="hm-divider"></div>
+      <div class="header-date" id="hdr-date"></div>
+      <div class="hm-divider"></div>
+      <div class="lang-switch">
+        <button class="lang-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" id="lang-si" onclick="setLang('si')">සිං</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<main>
+
+  <!-- Year Manager -->
+  <div class="year-bar anim" style="animation-delay:.01s">
+    <span class="year-bar-label">📅 Year:</span>
+    <div id="year-tabs" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <button class="year-add-btn" onclick="addPrevYear()">◀ Add Previous Year</button>
+    <button class="year-add-btn" onclick="addNextYear()" style="background:linear-gradient(135deg,#e8a020,#f5c55a);">Add Next Year ▶</button>
+  </div>
+
+
+  <!-- Stats -->
+  <div class="stats-row stagger">
+    <div class="stat-card" style="--stat-color:var(--accent)">
+      <div class="stat-label" id="t-stat-np-label">Normal Purchases</div>
+      <div class="stat-val" id="stat-np" style="font-size:20px">Rs. 0.00</div>
+      <div class="stat-sub" id="t-stat-np-sub">total purchase value</div>
+    </div>
+    <div class="stat-card" style="--stat-color:var(--purple)">
+      <div class="stat-label" id="t-stat-rs-label">Repair &amp; Services</div>
+      <div class="stat-val" id="stat-rs" style="font-size:20px">Rs. 0.00</div>
+      <div class="stat-sub" id="t-stat-rs-sub">total service value</div>
+    </div>
+    <div class="stat-card" style="--stat-color:var(--gold)">
+      <div class="stat-label" id="t-stat-grand-label">Grand Total (LKR)</div>
+      <div class="stat-val" id="stat-grand" style="font-size:20px">Rs. 0.00</div>
+      <div class="stat-sub" id="t-stat-grand-sub">total procurement value</div>
+    </div>
+  </div>
+
+  <!-- Stats note -->
+  <div style="margin-top:-10px;margin-bottom:18px;padding:10px 18px;background:linear-gradient(90deg,#e8f2ff,#ede8fc);border:1.5px solid #c8d8f8;border-radius:10px;display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--ink2);">
+    <span style="font-size:16px">ℹ️</span>
+    <span><b>Note:</b> <b>Normal Purchases</b>, <b>Repair &amp; Services</b>, and <b>Grand Total</b> on the dashboard reflect the sum of <b>Price (LKR)</b> values entered in the <b>③ Details</b> section. Only entries with a <b>Price (LKR) &gt; 0</b> are included in the totals.</span>
+  </div>
+
+  <!-- Grand total banner -->
+  <div class="grand-banner anim" style="animation-delay:.05s">
+    <div class="gb-left">
+      <div class="gb-title" id="t-banner-title">Procurement Summary</div>
+      <div class="gb-sub" id="t-banner-sub">Divisional Engineer's Office, Kuliyapitiya</div>
+    </div>
+    <div class="gb-right">
+      <div class="gb-item">
+        <div class="gb-label" id="t-banner-np">Normal Purchases</div>
+        <div class="gb-val" id="banner-np">Rs. 0.00</div>
+      </div>
+      <div class="gb-item">
+        <div class="gb-label" id="t-banner-rs">Repair &amp; Services</div>
+        <div class="gb-val" id="banner-rs">Rs. 0.00</div>
+      </div>
+      <div class="gb-item">
+        <div class="gb-label" id="t-banner-grand">Grand Total (LKR)</div>
+        <div class="gb-val big" id="banner-grand">Rs. 0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Tabs -->
+  <div class="cat-tabs anim" style="animation-delay:.08s">
+    <button class="cat-tab np-active" id="tab-np" onclick="switchTab('np')">
+      🛒 <span id="t-tab-np">Normal Purchases</span>
+      <span class="tab-count" id="tc-np">0</span>
+    </button>
+    <button class="cat-tab" id="tab-rs" onclick="switchTab('rs')">
+      🔧 <span id="t-tab-rs">Repair &amp; Services</span>
+      <span class="tab-count" id="tc-rs">0</span>
+    </button>
+  </div>
+
+  <!-- ══ NP FORM ══ -->
+  <div id="form-np" class="panel anim" style="animation-delay:.1s">
+    <div class="panel-header ph-np">
+      <div>
+        <div class="panel-title" id="t-form-np-title">New Normal Purchase Entry</div>
+        <div class="panel-subtitle" id="t-form-np-sub">Fill in the fields below and click Add Item</div>
+      </div>
+      <button class="clear-btn" onclick="clearForm('np')">✕ <span id="t-clear-np">Clear</span></button>
+    </div>
+    <div class="panel-body">
+
+      <!-- ── Subcategory 1: Quotation Details ── -->
+      <div class="subcat-divider">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-np">① Quotation Details</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div class="form-grid-q1" style="margin-bottom:12px">
+        <div>
+          <label class="form-label fl-np">Quotation Received Date</label>
+          <input id="np-quot-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-fl-brand-np">Seller's Name / Vendor <span class="req">*</span></label>
+          <div style="display:flex;gap:6px;align-items:stretch">
+            <input id="np-brand" autocomplete="off" style="flex:1"/>
+            <button type="button" class="btn btn-sm" onclick="openVendorMgr('np')" style="padding:8px 12px;background:rgba(26,110,245,.1);border:1.5px solid rgba(26,110,245,.2);color:var(--accent);border-radius:9px;font-size:11px;font-weight:700;white-space:nowrap;" title="Manage Vendors">🏪 Vendor</button>
+          </div>
+          <div class="vendor-list" id="vendor-list-np"></div>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-fl-desc-np">Description <span class="req">*</span></label>
+          <input id="np-desc" autocomplete="off"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-fl-qty-np">Quantity <span class="req">*</span></label>
+          <input id="np-qty" type="number" min="1" placeholder="0" oninput="calcAmt('np')"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-fl-price-np">Unit Price (Rs.) <span class="req">*</span></label>
+          <input id="np-price" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcAmt('np')"/>
+        </div>
+      </div>
+      <div style="margin-bottom:18px">
+        <label class="form-label fl-np" id="t-fl-amt-np">Amount (Rs.)</label>
+        <div class="amt-display amt-np" id="np-amt" style="max-width:220px">—</div>
+      </div>
+
+      <!-- ── Subcategory 2: Procurement Dates ── -->
+      <div class="subcat-divider">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-np">② Procurement Dates &amp; Payment</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div class="form-grid-dates" style="margin-bottom:20px">
+        <div>
+          <label class="form-label fl-np">Bid Evaluation Date</label>
+          <input id="np-bid-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-np">Procurement Date</label>
+          <input id="np-proc-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-np">Purchased Date</label>
+          <input id="np-purch-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-np">Paid Date</label>
+          <input id="np-paid-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-np">Cheque Number</label>
+          <input id="np-cheque" type="text" autocomplete="off" placeholder="e.g. CHQ-001234"/>
+        </div>
+      </div>
+
+      <!-- ── Subcategory 3: Details of Purchased Item ── -->
+      <div class="subcat-divider">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-np">③ Details of Purchased Item</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div class="form-grid-item-details" style="margin-bottom:20px">
+        <div>
+          <label class="form-label fl-np">Item Name</label>
+          <input id="np-item-name" type="text" autocomplete="off" placeholder="e.g. LED Monitor 27-inch"/>
+        </div>
+
+        <div>
+          <label class="form-label fl-np">Item Code / Serial No.</label>
+          <input id="np-item-code" type="text" autocomplete="off" placeholder="e.g. SN-0012345"/>
+        </div>
+        <div>
+          <label class="form-label fl-np">Condition</label>
+          <select id="np-item-condition">
+            <option value="">— Select —</option>
+            <option value="New">New</option>
+            <option value="Refurbished">Refurbished</option>
+            <option value="Second-hand">Second-hand</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label fl-np">Warranty Period</label>
+          <input id="np-item-warranty" type="text" autocomplete="off" placeholder="e.g. 1 Year, 6 Months"/>
+        </div>
+        <div>
+          <label class="form-label fl-np">Delivery Date</label>
+          <input id="np-item-delivery" type="date"/>
+        </div>
+
+        <div>
+          <label class="form-label fl-np">Price (LKR) <span class="req">*</span></label>
+          <input id="np-item-price" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcItemAmt('np')" autocomplete="off"/>
+        </div>
+        <div>
+          <label class="form-label fl-np">Details Amount (Rs.)</label>
+          <div class="amt-display amt-np" id="np-item-amt" style="min-height:43px;display:flex;align-items:center;">—</div>
+        </div>
+
+      </div>
+
+      <!-- ── Submit ── -->
+      <div class="form-submit-row">
+        <button class="btn btn-save-np" onclick="addItem('np')" style="flex:1;justify-content:center;padding:13px 20px;font-size:14px;">
+          💾 <span id="t-add-np">Save Entry</span>
+        </button>
+        <button class="btn btn-cancel" onclick="clearForm('np')" style="min-width:130px;justify-content:center;padding:13px 18px;">
+          ✕ Clear Form
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RS FORM ══ -->
+  <div id="form-rs" class="panel anim" style="animation-delay:.1s;display:none">
+    <div class="panel-header ph-rs">
+      <div>
+        <div class="panel-title" id="t-form-rs-title">New Repair &amp; Service Entry</div>
+        <div class="panel-subtitle" id="t-form-rs-sub">Fill in the fields below and click Add Item</div>
+      </div>
+      <button class="clear-btn" onclick="clearForm('rs')">✕ <span id="t-clear-rs">Clear</span></button>
+    </div>
+    <div class="panel-body">
+
+      <!-- ── Subcategory 1: Quotation Details ── -->
+      <div class="subcat-divider">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-rs">① Quotation Details</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div class="form-grid-q1" style="margin-bottom:12px">
+        <div>
+          <label class="form-label fl-rs">Quotation Received Date</label>
+          <input id="rs-quot-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs" id="t-fl-brand-rs">Vendor / Brand <span class="req">*</span></label>
+          <div style="display:flex;gap:6px;align-items:stretch">
+            <input id="rs-brand" autocomplete="off" style="flex:1"/>
+            <button type="button" onclick="openVendorMgr('rs')" style="padding:8px 12px;background:rgba(107,62,201,.1);border:1.5px solid rgba(107,62,201,.2);color:var(--purple);border-radius:9px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;transition:all .17s;" title="Manage Vendors">&#x1F3EA; Vendor</button>
+          </div>
+          <div class="vendor-list" id="vendor-list-rs"></div>
+        </div>
+        <div>
+          <label class="form-label fl-rs" id="t-fl-desc-rs">Description <span class="req">*</span></label>
+          <input id="rs-desc" autocomplete="off"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs" id="t-fl-qty-rs">Quantity <span class="req">*</span></label>
+          <input id="rs-qty" type="number" min="1" placeholder="0" oninput="calcAmt('rs')"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs" id="t-fl-price-rs">Rate / Unit (Rs.) <span class="req">*</span></label>
+          <input id="rs-price" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcAmt('rs')"/>
+        </div>
+      </div>
+      <div style="margin-bottom:18px">
+        <label class="form-label fl-rs" id="t-fl-amt-rs">Amount (Rs.)</label>
+        <div class="amt-display amt-rs" id="rs-amt" style="max-width:220px">—</div>
+      </div>
+
+      <!-- ── Subcategory 2: Procurement Dates ── -->
+      <div class="subcat-divider">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-rs">② Procurement Dates &amp; Payment</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div class="form-grid-dates" style="margin-bottom:20px">
+        <div>
+          <label class="form-label fl-rs">Bid Evaluation Date</label>
+          <input id="rs-bid-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Procurement Date</label>
+          <input id="rs-proc-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Purchased Date</label>
+          <input id="rs-purch-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Paid Date</label>
+          <input id="rs-paid-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Cheque Number</label>
+          <input id="rs-cheque" type="text" autocomplete="off" placeholder="e.g. CHQ-001234"/>
+        </div>
+      </div>
+
+      <!-- ── Subcategory 3: Details of Repaired & Serviced ── -->
+      <div class="subcat-divider">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-rs">③ Details of Repaired &amp; Serviced</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div class="form-grid-item-details" style="margin-bottom:20px">
+        <div>
+          <label class="form-label fl-rs">Item / Equipment Name</label>
+          <input id="rs-item-name" type="text" autocomplete="off" placeholder="e.g. Generator, Vehicle…"/>
+        </div>
+
+        <div>
+          <label class="form-label fl-rs">Item Code / Serial No.</label>
+          <input id="rs-item-code" type="text" autocomplete="off" placeholder="e.g. GEN-0045"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Type of Service</label>
+          <select id="rs-service-type">
+            <option value="">— Select —</option>
+            <option value="Repair">Repair</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Overhaul">Overhaul</option>
+            <option value="Calibration">Calibration</option>
+            <option value="Inspection">Inspection</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Service Completion Date</label>
+          <input id="rs-service-date" type="date"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Returned Date</label>
+          <input id="rs-item-returned" type="date"/>
+        </div>
+
+        <div>
+          <label class="form-label fl-rs">Condition After Service</label>
+          <select id="rs-item-condition">
+            <option value="">— Select —</option>
+            <option value="Good">Good</option>
+            <option value="Satisfactory">Satisfactory</option>
+            <option value="Needs Follow-up">Needs Follow-up</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Price (LKR) <span class="req">*</span></label>
+          <input id="rs-item-price" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcItemAmt('rs')" autocomplete="off"/>
+        </div>
+        <div>
+          <label class="form-label fl-rs">Details Amount (Rs.)</label>
+          <div class="amt-display amt-rs" id="rs-item-amt" style="min-height:43px;display:flex;align-items:center;">—</div>
+        </div>
+
+      </div>
+
+      <!-- ── Submit ── -->
+      <div class="form-submit-row">
+        <button class="btn btn-save-rs" onclick="addItem('rs')" style="flex:1;justify-content:center;padding:13px 20px;font-size:14px;">
+          💾 <span id="t-add-rs">Save Entry</span>
+        </button>
+        <button class="btn btn-cancel" onclick="clearForm('rs')" style="min-width:130px;justify-content:center;padding:13px 18px;">
+          ✕ Clear Form
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RECORDS TABLE ══ -->
+  <div class="panel anim" style="animation-delay:.13s">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="search-input" oninput="renderAll()" autocomplete="off"/>
+        </div>
+        <span class="result-count" id="result-count"></span>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-docx btn-sm" onclick="showDlPanel()">📥 <span id="t-btn-docx">Download</span></button>
+      </div>
+    </div>
+
+    <!-- NP Section -->
+    <div class="tbl-section-label lbl-np">
+      <span id="t-tbl-np">🛒 NORMAL PURCHASES</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr class="thead-np">
+            <th style="width:44px">#</th>
+            <th onclick="sortTable('np','quotDate')" style="width:120px">Quot. Date ↕</th>
+            <th onclick="sortTable('np','brand')"><span id="t-col-brand-np">Seller's Name</span> ↕</th>
+            <th onclick="sortTable('np','desc')"><span id="t-col-desc-np">Description</span> ↕</th>
+            <th onclick="sortTable('np','qty')" style="width:80px"><span id="t-col-qty-np">Qty</span> ↕</th>
+            <th onclick="sortTable('np','price')" style="width:130px"><span id="t-col-price-np">Unit Price (Rs.)</span> ↕</th>
+            <th onclick="sortTable('np','amount')" style="width:140px"><span id="t-col-amt-np">Amount (Rs.)</span> ↕</th>
+            <th onclick="sortTable('np','bidDate')" style="width:110px">Bid Eval. ↕</th>
+            <th onclick="sortTable('np','procDate')" style="width:110px">Procurement ↕</th>
+            <th onclick="sortTable('np','purchDate')" style="width:110px">Purchased ↕</th>
+            <th onclick="sortTable('np','paidDate')" style="width:110px">Paid ↕</th>
+            <th style="width:120px;cursor:default">Cheque No.</th>
+            <th style="width:150px;cursor:default"><span id="t-col-actions-np">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody-np"></tbody>
+      </table>
+      <div id="empty-np" class="empty-state">
+        <div class="empty-icon">🛒</div>
+        <div class="empty-title" id="t-empty-np-title">No normal purchase entries yet</div>
+        <div class="empty-sub" id="t-empty-np-sub">Select the Normal Purchases tab and add items above.</div>
+      </div>
+    </div>
+    <div class="tbl-footer tf-np" id="foot-np" style="display:none">
+      <div class="tf-left" id="foot-np-left"></div>
+      <div style="display:flex;align-items:center">
+        <div class="tf-label" id="t-foot-np-label">NP TOTAL</div>
+        <div class="tf-val" id="foot-np-val">Rs. 0.00</div>
+      </div>
+    </div>
+
+    <!-- RS Section -->
+    <div class="tbl-section-label lbl-rs">
+      <span id="t-tbl-rs">🔧 REPAIR &amp; SERVICES</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr class="thead-rs">
+            <th style="width:44px">#</th>
+            <th onclick="sortTable('rs','quotDate')" style="width:120px">Quot. Date ↕</th>
+            <th onclick="sortTable('rs','brand')"><span id="t-col-brand-rs">Vendor / Brand</span> ↕</th>
+            <th onclick="sortTable('rs','desc')"><span id="t-col-desc-rs">Description</span> ↕</th>
+            <th onclick="sortTable('rs','qty')" style="width:80px"><span id="t-col-qty-rs">Qty</span> ↕</th>
+            <th onclick="sortTable('rs','price')" style="width:130px"><span id="t-col-price-rs">Rate/Unit (Rs.)</span> ↕</th>
+            <th onclick="sortTable('rs','amount')" style="width:140px"><span id="t-col-amt-rs">Amount (Rs.)</span> ↕</th>
+            <th onclick="sortTable('rs','bidDate')" style="width:110px">Bid Eval. ↕</th>
+            <th onclick="sortTable('rs','procDate')" style="width:110px">Procurement ↕</th>
+            <th onclick="sortTable('rs','purchDate')" style="width:110px">Purchased ↕</th>
+            <th onclick="sortTable('rs','paidDate')" style="width:110px">Paid ↕</th>
+            <th style="width:120px;cursor:default">Cheque No.</th>
+            <th style="width:150px;cursor:default"><span id="t-col-actions-rs">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody-rs"></tbody>
+      </table>
+      <div id="empty-rs" class="empty-state">
+        <div class="empty-icon">🔧</div>
+        <div class="empty-title" id="t-empty-rs-title">No repair &amp; service entries yet</div>
+        <div class="empty-sub" id="t-empty-rs-sub">Select the Repair &amp; Services tab and add items above.</div>
+      </div>
+    </div>
+    <div class="tbl-footer tf-rs" id="foot-rs" style="display:none">
+      <div class="tf-left" id="foot-rs-left"></div>
+      <div style="display:flex;align-items:center">
+        <div class="tf-label" id="t-foot-rs-label">RS TOTAL</div>
+        <div class="tf-val" id="foot-rs-val">Rs. 0.00</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════════ EDIT MODAL ═══════════════ -->
+<div class="modal-overlay" id="edit-overlay" onclick="if(event.target===this)closeEdit()">
+  <div class="modal" id="edit-modal" style="max-width:640px;max-height:92vh;overflow-y:auto">
+    <div class="modal-head mh-np" id="edit-modal-head" style="position:sticky;top:0;z-index:10">
+      <div class="modal-title" id="t-edit-title">Edit Entry</div>
+      <button class="modal-close" onclick="closeEdit()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:18px 20px">
+      <!-- Subcat 1 -->
+      <div class="subcat-divider" id="edit-subcat1-div" style="padding:8px 0 6px;margin-bottom:8px">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-np" id="edit-subcat1-lbl">① Quotation Details</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;margin-bottom:10px">
+        <div>
+          <label class="form-label fl-np" id="t-ml-quot-date" style="font-size:8.5px">Quotation Date</label>
+          <input id="m-quot-date" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-ml-brand" style="font-size:8.5px">Brand Name *</label>
+          <input id="m-brand" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-ml-desc" style="font-size:8.5px">Description *</label>
+          <input id="m-desc" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-ml-qty" style="font-size:8.5px">Quantity *</label>
+          <input id="m-qty" type="number" min="1" oninput="calcModalAmt()" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" id="t-ml-price" style="font-size:8.5px">Unit Price (Rs.) *</label>
+          <input id="m-price" type="number" min="0" step="0.01" oninput="calcModalAmt()" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <div class="modal-amt-box mab-np" id="modal-amt-box" style="padding:8px 12px">
+            <div>
+              <div class="mab-label np" id="t-ml-amt" style="font-size:8px">Amount (Rs.)</div>
+              <div class="mab-val" id="m-amt" style="font-size:16px">Rs. 0.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Subcat 2 -->
+      <div class="subcat-divider" id="edit-subcat2-div" style="padding:8px 0 6px;margin-bottom:8px">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-np" id="edit-subcat2-lbl">② Procurement Dates &amp; Payment</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+        <div>
+          <label class="form-label fl-np" style="font-size:8.5px">Bid Evaluation Date</label>
+          <input id="m-bid-date" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" style="font-size:8.5px">Procurement Date</label>
+          <input id="m-proc-date" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" style="font-size:8.5px">Purchased Date</label>
+          <input id="m-purch-date" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" style="font-size:8.5px">Paid Date</label>
+          <input id="m-paid-date" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div style="grid-column:span 2">
+          <label class="form-label fl-np" style="font-size:8.5px">Cheque Number</label>
+          <input id="m-cheque" type="text" placeholder="e.g. CHQ-001234" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+      </div>
+      <!-- Subcat 3 - Item Details -->
+      <div class="subcat-divider" id="edit-subcat3-div" style="padding:8px 0 6px;margin-bottom:8px">
+        <div class="subcat-divider-line"></div>
+        <span class="subcat-label-np" id="edit-subcat3-lbl">③ Details of Purchased Item / Repaired &amp; Serviced</span>
+        <div class="subcat-divider-line"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px" id="edit-item-details-grid">
+        <div>
+          <label class="form-label fl-np" id="t-ml-item-name" style="font-size:8.5px">Item / Equipment Name</label>
+          <input id="m-item-name" type="text" autocomplete="off" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+
+        <div>
+          <label class="form-label fl-np" style="font-size:8.5px">Item Code / Serial No.</label>
+          <input id="m-item-code" type="text" autocomplete="off" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div id="m-condition-wrap-np">
+          <label class="form-label fl-np" style="font-size:8.5px">Condition</label>
+          <select id="m-item-condition-np" style="padding:8px 10px;font-size:12.5px">
+            <option value="">— Select —</option>
+            <option value="New">New</option>
+            <option value="Refurbished">Refurbished</option>
+            <option value="Second-hand">Second-hand</option>
+          </select>
+        </div>
+        <div id="m-condition-wrap-rs" style="display:none">
+          <label class="form-label fl-np" style="font-size:8.5px">Condition After Service</label>
+          <select id="m-item-condition-rs" style="padding:8px 10px;font-size:12.5px">
+            <option value="">— Select —</option>
+            <option value="Good">Good</option>
+            <option value="Satisfactory">Satisfactory</option>
+            <option value="Needs Follow-up">Needs Follow-up</option>
+          </select>
+        </div>
+        <div id="m-np-warranty-wrap">
+          <label class="form-label fl-np" style="font-size:8.5px">Warranty Period</label>
+          <input id="m-item-warranty" type="text" autocomplete="off" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div id="m-np-delivery-wrap">
+          <label class="form-label fl-np" style="font-size:8.5px">Delivery Date</label>
+          <input id="m-item-delivery" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div id="m-rs-servicetype-wrap" style="display:none">
+          <label class="form-label fl-np" style="font-size:8.5px">Type of Service</label>
+          <select id="m-service-type" style="padding:8px 10px;font-size:12.5px">
+            <option value="">— Select —</option>
+            <option value="Repair">Repair</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Overhaul">Overhaul</option>
+            <option value="Calibration">Calibration</option>
+            <option value="Inspection">Inspection</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div id="m-rs-servicedate-wrap" style="display:none">
+          <label class="form-label fl-np" style="font-size:8.5px">Service Completion Date</label>
+          <input id="m-service-date" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div id="m-rs-returned-wrap" style="display:none">
+          <label class="form-label fl-np" style="font-size:8.5px">Returned Date</label>
+          <input id="m-item-returned" type="date" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+
+        <div>
+          <label class="form-label fl-np" id="t-ml-item-price" style="font-size:8.5px">Price (LKR) <span class="req">*</span></label>
+          <input id="m-item-price" type="number" min="0" step="0.01" autocomplete="off" oninput="calcModalItemAmt()" style="padding:8px 10px;font-size:12.5px"/>
+        </div>
+        <div>
+          <label class="form-label fl-np" style="font-size:8.5px">Details Amount (Rs.)</label>
+          <div class="amt-display amt-np" id="m-item-amt" style="min-height:39px;padding:8px 12px;font-size:12.5px;display:flex;align-items:center;">—</div>
+        </div>
+
+      </div>
+      <div class="modal-actions" style="gap:8px;padding-top:4px">
+        <button class="btn btn-save-np" id="btn-save-edit" onclick="saveEdit()" style="padding:11px 20px;font-size:13px">
+          ✔ <span id="t-save-edit">Update</span>
+        </button>
+        <button class="btn btn-cancel" onclick="closeEdit()" id="t-cancel-edit-btn" style="padding:11px 16px;font-size:13px">✕ Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CONFIRM MODAL ═══════════════ -->
+<div class="modal-overlay" id="conf-overlay" onclick="if(event.target===this)closeConfirm()">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head mh-np">
+      <div class="modal-title" id="t-conf-head">Confirm Delete</div>
+      <button class="modal-close" onclick="closeConfirm()">✕</button>
+    </div>
+    <div class="conf-body-inner">
+      <div class="conf-emoji">🗑️</div>
+      <div class="conf-title" id="t-conf-title">Delete this entry?</div>
+      <div class="conf-msg" id="conf-msg">This action cannot be undone.</div>
+      <div class="conf-actions">
+        <button class="btn btn-del" onclick="doDelete()" id="t-conf-yes">Yes, Delete</button>
+        <button class="btn btn-cancel" onclick="closeConfirm()" id="t-conf-no">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════ VENDOR MANAGER MODAL ═══════════════ -->
+<div class="vendor-mgr-overlay" id="vendor-mgr-overlay" onclick="if(event.target===this)closeVendorMgr()">
+  <div class="vendor-mgr">
+    <div class="vendor-mgr-head">
+      <div class="vendor-mgr-title">🏪 Vendor / Brand Manager</div>
+      <button class="modal-close" onclick="closeVendorMgr()">✕</button>
+    </div>
+    <div class="vendor-mgr-body">
+      <div class="vendor-select-hint">Click a vendor to fill the brand field. Add or remove vendors below.</div>
+      <div class="vendor-add-row">
+        <input id="vendor-new-input" placeholder="New vendor name…" onkeydown="if(event.key==='Enter')addVendor()"/>
+        <button onclick="addVendor()">＋ Add</button>
+      </div>
+      <div class="vendor-chips-list" id="vendor-chips-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ DOWNLOAD PANEL MODAL ═══════════════ -->
+<div class="modal-overlay" id="dl-overlay" onclick="if(event.target===this)closeDlPanel()">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-head mh-np">
+      <div class="modal-title">📥 Download Reports</div>
+      <button class="modal-close" onclick="closeDlPanel()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:24px">
+      <!-- Current Year -->
+      <div style="font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;" id="dl-current-label">📋 Current Year Data</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
+        <div class="dl-section" style="background:var(--sky);border-color:var(--sky2);">
+          <div class="dl-section-label current" style="margin-bottom:6px;">🛒 Normal Purchases</div>
+          <div style="font-size:10.5px;color:var(--ink3);margin-bottom:10px;">Details of Purchased Item included</div>
+          <div class="dl-btns">
+            <button class="btn btn-docx btn-sm" onclick="exportDOCX('current','np')">📄 DOCX</button>
+            <button class="btn btn-xlsx btn-sm" onclick="exportXLSX('current','np')">📊 XLSX</button>
+          </div>
+        </div>
+        <div class="dl-section" style="background:var(--purple2);border-color:#d4c3f8;">
+          <div class="dl-section-label" style="color:var(--purple);margin-bottom:6px;">🔧 Repair &amp; Services</div>
+          <div style="font-size:10.5px;color:var(--ink3);margin-bottom:10px;">Details of Repaired &amp; Serviced included</div>
+          <div class="dl-btns">
+            <button class="btn btn-docx btn-sm" style="background:linear-gradient(135deg,#6b3ec9,#8b5ef8)" onclick="exportDOCX('current','rs')">📄 DOCX</button>
+            <button class="btn btn-xlsx btn-sm" style="background:linear-gradient(135deg,#6b3ec9,#8b5ef8)" onclick="exportXLSX('current','rs')">📊 XLSX</button>
+          </div>
+        </div>
+      </div>
+      <!-- All Years -->
+      <div style="font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:12px;">🏆 All Years (Final)</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="dl-section" style="background:#fff8ed;border-color:#f5c55a55;">
+          <div class="dl-section-label final" style="margin-bottom:6px;">🛒 Normal Purchases</div>
+          <div style="font-size:10.5px;color:var(--ink3);margin-bottom:10px;">All years · Details of Purchased Item included</div>
+          <div class="dl-btns">
+            <button class="btn btn-docx btn-sm" style="background:linear-gradient(135deg,#b07a10,#d4941a)" onclick="exportDOCX('all','np')">📄 DOCX</button>
+            <button class="btn btn-xlsx btn-sm" style="background:linear-gradient(135deg,#b07a10,#d4941a)" onclick="exportXLSX('all','np')">📊 XLSX</button>
+          </div>
+        </div>
+        <div class="dl-section" style="background:#f3f0ff;border-color:#c9b8f555;">
+          <div class="dl-section-label" style="color:#7c3aed;margin-bottom:6px;">🔧 Repair &amp; Services</div>
+          <div style="font-size:10.5px;color:var(--ink3);margin-bottom:10px;">All years · Details of Repaired &amp; Serviced included</div>
+          <div class="dl-btns">
+            <button class="btn btn-docx btn-sm" style="background:linear-gradient(135deg,#4a1090,#7c3aed)" onclick="exportDOCX('all','rs')">📄 DOCX</button>
+            <button class="btn btn-xlsx btn-sm" style="background:linear-gradient(135deg,#0a7a4e,#14a367)" onclick="exportXLSX('all','rs')">📊 XLSX</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<!-- ═══════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ────────────────────────────────────────
+   TRANSLATION STRINGS
+──────────────────────────────────────── */
+const LANG = {
+  en: {
+    'org-label':   "Divisional Engineer's Office",
+    'org-name':    "Divisional Engineer's Office — Kuliyapitiya",
+    'system-name': 'Procurement Data Entry System',
+    'hdr-items':   'Total Items',
+    'hdr-grand':   'Grand Total',
+    'stat-np-label': 'Normal Purchases',
+    'stat-np-sub':   'total purchase value',
+    'stat-rs-label': 'Repair & Services',
+    'stat-rs-sub':   'total service value',
+    'stat-grand-label': 'Grand Total (LKR)',
+    'stat-grand-sub':   'total procurement value',
+    'banner-title': 'Procurement Summary',
+    'banner-sub':   "Divisional Engineer's Office — Kuliyapitiya",
+    'banner-np':    'Normal Purchases',
+    'banner-rs':    'Repair & Services',
+    'banner-grand': 'Grand Total (LKR)',
+    'tab-np': 'Normal Purchases',
+    'tab-rs': 'Repair & Services',
+    'form-np-title': 'New Normal Purchase Entry',
+    'form-np-sub':   'Fill in the fields below and click Add Item',
+    'form-rs-title': 'New Repair & Service Entry',
+    'form-rs-sub':   'Fill in the fields below and click Add Item',
+    'clear-np': 'Clear', 'clear-rs': 'Clear',
+    'fl-brand-np': "Seller's Name", 'fl-desc-np': 'Description',
+    'fl-qty-np':   'Quantity',   'fl-price-np': 'Price / Unit (Rs.)',
+    'fl-amt-np':   'Amount (Rs.)',
+    'fl-brand-rs': 'Vendor / Brand', 'fl-desc-rs': 'Description',
+    'fl-qty-rs':   'Quantity',       'fl-price-rs': 'Rate / Unit (Rs.)',
+    'fl-amt-rs':   'Amount (Rs.)',
+    'add-np': 'Save Entry', 'add-rs': 'Save Entry',
+    'btn-docx': 'Download DOCX', 'btn-xlsx': 'Download XLSX',
+    'tbl-np': '🛒 NORMAL PURCHASES', 'tbl-rs': '🔧 REPAIR & SERVICES',
+    'col-brand-np': "Seller's Name",  'col-brand-rs': 'Vendor / Brand',
+    'col-desc-np':  'Description', 'col-desc-rs':  'Description',
+    'col-qty-np':   'Qty',         'col-qty-rs':   'Qty',
+    'col-price-np': 'Price/Unit (Rs.)', 'col-price-rs': 'Rate/Unit (Rs.)',
+    'col-amt-np':   'Amount (Rs.)',     'col-amt-rs':   'Amount (Rs.)',
+    'col-actions-np': 'Actions',        'col-actions-rs': 'Actions',
+    'foot-np-label': 'NP TOTAL', 'foot-rs-label': 'RS TOTAL',
+    'empty-np-title': 'No normal purchase entries yet',
+    'empty-np-sub':   'Select the Normal Purchases tab and add items above.',
+    'empty-rs-title': 'No repair & service entries yet',
+    'empty-rs-sub':   'Select the Repair & Services tab and add items above.',
+    'edit-title':    'Edit Entry',
+    'ml-brand': 'Brand Name *', 'ml-desc': 'Description *',
+    'ml-qty':   'Quantity *',   'ml-price': 'Price / Unit (Rs.) *',
+    'ml-amt':   'Calculated Amount (Rs.)',
+    'save-edit': 'Update', 'cancel-edit': 'Cancel',
+    'conf-head': 'Confirm Delete', 'conf-title': 'Delete this entry?',
+    'conf-yes': 'Yes, Delete', 'conf-no': 'Cancel',
+    'search-ph': 'Search brand or description…',
+    'np-brand-ph': 'e.g. Singer, Samsung, Dell…',
+    'np-desc-ph':  'e.g. 27-inch LED Monitor…',
+    'rs-brand-ph': 'e.g. ABC Services, City Workshop…',
+    'rs-desc-ph':  'e.g. Generator Overhaul…',
+    'unit-lbl': 'units',
+    'items-lbl': 'items',
+    'err-brand': 'Brand name is required',
+    'err-desc':  'Description is required',
+    'err-qty':   'Quantity must be greater than 0',
+    'err-price': 'Enter a valid price',
+    'ok-added':   'Item added successfully!',
+    'ok-updated': 'Entry updated!',
+    'ok-deleted': 'Entry deleted.',
+    'no-data':    'No data to export',
+    'xlsx-done':  'XLSX downloaded!',
+    'docx-done':  'DOCX downloaded!',
+    'rpt-title':  'PROCUREMENT DATA ENTRY REPORT',
+    'rpt-office': "Divisional Engineer's Office — Kuliyapitiya",
+    'rpt-np':     'Normal Purchases',
+    'rpt-rs':     'Repair & Services',
+    'rpt-no':     '#', 'rpt-brand': 'Brand Name', 'rpt-desc': 'Description',
+    'rpt-qty':    'Quantity', 'rpt-price': 'Price/Unit (Rs.)', 'rpt-amt': 'Amount (Rs.)',
+    'rpt-grand':  'GRAND TOTAL',
+    'rpt-footer': "Divisional Engineer's Office — Kuliyapitiya · Procurement Management System",
+    'date-lbl':   'Date',
+  },
+  si: {
+    'org-label':   'ප්‍රාදේශීය ඉංජිනේරු කාර්යාලය',
+    'org-name':    'ප්‍රාදේශීය ඉංජිනේරු කාර්යාලය — කුලියාපිටිය',
+    'system-name': 'ප්‍රසම්පාදන දත්ත ඇතුළත් කිරීමේ පද්ධතිය',
+    'hdr-items':   'මුළු අයිතම',
+    'hdr-grand':   'මුළු එකතුව',
+    'stat-np-label': 'සාමාන්‍ය මිලදී ගැනීම්',
+    'stat-np-sub':   'මිලදී ගැනීම් වටිනාකම',
+    'stat-rs-label': 'අලුත්වැඩියා සහ සේවා',
+    'stat-rs-sub':   'සේවා වටිනාකම',
+    'stat-grand-label': 'මුළු එකතුව (රු.)',
+    'stat-grand-sub':   'ප්‍රසම්පාදන වටිනාකම',
+    'banner-title': 'ප්‍රසම්පාදන සාරාංශය',
+    'banner-sub':   'ප්‍රාදේශීය ඉංජිනේරු කාර්යාලය — කුලියාපිටිය',
+    'banner-np':    'සාමාන්‍ය මිලදී ගැනීම්',
+    'banner-rs':    'අලුත්වැඩියා සහ සේවා',
+    'banner-grand': 'මුළු එකතුව (රු.)',
+    'tab-np': 'සාමාන්‍ය මිලදී ගැනීම්',
+    'tab-rs': 'අලුත්වැඩියා සහ සේවා',
+    'form-np-title': 'නව සාමාන්‍ය මිලදී ගැනීමේ ඇතුළත් කිරීම',
+    'form-np-sub':   'ක්ෂේත්‍ර සම්පූර්ණ කර අයිතම එක් කරන්න',
+    'form-rs-title': 'නව අලුත්වැඩියා / සේවා ඇතුළත් කිරීම',
+    'form-rs-sub':   'ක්ෂේත්‍ර සම්පූර්ණ කර අයිතම එක් කරන්න',
+    'clear-np': 'හිස් කරන්න', 'clear-rs': 'හිස් කරන්න',
+    'fl-brand-np': 'විකුණුම්කරුගේ නම', 'fl-desc-np': 'විස්තරය',
+    'fl-qty-np':   'ප්‍රමාණය',  'fl-price-np': 'ඒකක මිල (රු.)',
+    'fl-amt-np':   'මුළු මුදල (රු.)',
+    'fl-brand-rs': 'සැපයුම්කරු / නාමය', 'fl-desc-rs': 'විස්තරය',
+    'fl-qty-rs':   'ප්‍රමාණය',           'fl-price-rs': 'ඒකක ගාස්තු (රු.)',
+    'fl-amt-rs':   'මුළු මුදල (රු.)',
+    'add-np': 'ඇතුළත් කිරීම සුරකින්න', 'add-rs': 'ඇතුළත් කිරීම සුරකින්න',
+    'btn-docx': 'DOCX බාගන්න', 'btn-xlsx': 'XLSX බාගන්න',
+    'tbl-np': '🛒 සාමාන්‍ය මිලදී ගැනීම්', 'tbl-rs': '🔧 අලුත්වැඩියා සහ සේවා',
+    'col-brand-np': 'විකුණුම්කරුගේ නම',  'col-brand-rs': 'සැපයුම්කරු',
+    'col-desc-np':  'විස්තරය',    'col-desc-rs':  'විස්තරය',
+    'col-qty-np':   'ප්‍රමාණය',   'col-qty-rs':   'ප්‍රමාණය',
+    'col-price-np': 'ඒකක මිල (රු.)', 'col-price-rs': 'ඒකක ගාස්තු (රු.)',
+    'col-amt-np':   'මුළු මුදල (රු.)', 'col-amt-rs': 'මුළු මුදල (රු.)',
+    'col-actions-np': 'ක්‍රියා', 'col-actions-rs': 'ක්‍රියා',
+    'foot-np-label': 'NP එකතුව', 'foot-rs-label': 'RS එකතුව',
+    'empty-np-title': 'සාමාන්‍ය මිලදී ගැනීම් නොමැත',
+    'empty-np-sub':   'සාමාන්‍ය මිලදී ගැනීම් ටැබය තෝරා අයිතම එකතු කරන්න.',
+    'empty-rs-title': 'අලුත්වැඩියා / සේවා ඇතුළත් කිරීම් නොමැත',
+    'empty-rs-sub':   'අලුත්වැඩියා ටැබය තෝරා අයිතම එකතු කරන්න.',
+    'edit-title':    'ඇතුළත් කිරීම සංස්කරණය කරන්න',
+    'ml-brand': 'වෙළඳ නාමය *', 'ml-desc': 'විස්තරය *',
+    'ml-qty':   'ප්‍රමාණය *',  'ml-price': 'ඒකක මිල (රු.) *',
+    'ml-amt':   'ගණනය කළ මුදල (රු.)',
+    'save-edit': 'යාවත්කාලීන කරන්න', 'cancel-edit': 'අවලංගු කරන්න',
+    'conf-head': 'මකා දැමීම තහවුරු කරන්න',
+    'conf-title': 'මෙම ඇතුළත් කිරීම මකන්නද?',
+    'conf-yes': 'ඔව්, මකන්න', 'conf-no': 'අවලංගු කරන්න',
+    'search-ph': 'නාමය හෝ විස්තරය සොයන්න…',
+    'np-brand-ph': 'උදා: Singer, Samsung…',
+    'np-desc-ph':  'උදා: LED Monitor 27 inch…',
+    'rs-brand-ph': 'උදා: ABC Services…',
+    'rs-desc-ph':  'උදා: ජෙනරේටර් අලුත්වැඩියා…',
+    'unit-lbl': 'ඒකක',
+    'items-lbl': 'අයිතම',
+    'err-brand': 'වෙළඳ නාමය අවශ්‍යයි',
+    'err-desc':  'විස්තරය අවශ්‍යයි',
+    'err-qty':   'ප්‍රමාණය 0 ට වඩා විය යුතුය',
+    'err-price': 'වලංගු මිලක් ඇතුළත් කරන්න',
+    'ok-added':   'අයිතමය සාර්ථකව එකතු කරන ලදී!',
+    'ok-updated': 'ඇතුළත් කිරීම යාවත්කාලීන කරන ලදී!',
+    'ok-deleted': 'ඇතුළත් කිරීම මකා දමන ලදී.',
+    'no-data':    'අපනයනය කිරීමට දත්ත නොමැත',
+    'xlsx-done':  'XLSX බාගත කරන ලදී!',
+    'docx-done':  'DOCX බාගත කරන ලදී!',
+    'rpt-title':  'ප්‍රසම්පාදන දත්ත වාර්තාව',
+    'rpt-office': 'ප්‍රාදේශීය ඉංජිනේරු කාර්යාලය — කුලියාපිටිය',
+    'rpt-np':     'සාමාන්‍ය මිලදී ගැනීම්',
+    'rpt-rs':     'අලුත්වැඩියා සහ සේවා',
+    'rpt-no':     '#', 'rpt-brand': 'වෙළඳ නාමය', 'rpt-desc': 'විස්තරය',
+    'rpt-qty':    'ප්‍රමාණය', 'rpt-price': 'ඒකක මිල (රු.)', 'rpt-amt': 'මුළු මුදල (රු.)',
+    'rpt-grand':  'මුළු එකතුව',
+    'rpt-footer': 'ප්‍රාදේශීය ඉංජිනේරු කාර්යාලය — කුලියාපිටිය',
+    'date-lbl':   'දිනය',
+  }
+};
+
+/* ────────────────────────────────────────
+   STATE
+──────────────────────────────────────── */
+let lang = 'en';
+let DB   = { np: [], rs: [] };
+let nid  = 1;
+let editId = null, editCat = null;
+let delId  = null, delCat  = null;
+let activeCat = 'np';
+let sort = { np: { f:'brand', asc:true }, rs: { f:'brand', asc:true } };
+
+const persist = () => {
+  DB_ALL[activeYear] = DB;
+  localStorage.setItem('deo_kly_all', JSON.stringify(DB_ALL));
+  localStorage.setItem('deo_kly_nid', String(nid));
+};
+const hydrate = () => {
+  try {
+    const d = localStorage.getItem('deo_kly_v1');
+    if (d) DB = JSON.parse(d);
+    const n = localStorage.getItem('deo_kly_nid');
+    if (n) nid = parseInt(n);
+  } catch(e) {}
+};
+
+/* ────────────────────────────────────────
+   HELPERS
+──────────────────────────────────────── */
+const fmtLKR = n => 'Rs.\u00a0' + Number(n||0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const T = k => LANG[lang]?.[k] ?? LANG.en[k] ?? k;
+const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const escX = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+
+function toast(msg, type='ok') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = (type==='ok'?'✓ ':type==='err'?'⚠ ':'! ') + msg;
+  document.getElementById('toasts').appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 2900);
+}
+
+/* ────────────────────────────────────────
+   LANGUAGE
+──────────────────────────────────────── */
+function setLang(l) {
+  lang = l;
+  document.getElementById('lang-en').classList.toggle('active', l==='en');
+  document.getElementById('lang-si').classList.toggle('active', l==='si');
+  document.documentElement.lang = l==='si' ? 'si' : 'en';
+  /* Set lang on body so CSS body[lang="si"] rules activate */
+  document.body.setAttribute('lang', l==='si' ? 'si' : 'en');
+  /* Also set font directly on all text inputs for immediate effect */
+  const siFont = "'IskoolaPota','Iskoola Pota','Noto Sans Sinhala',sans-serif";
+  const enFont = "'Mulish',sans-serif";
+  document.querySelectorAll('input[type="text"], input:not([type]), textarea').forEach(el => {
+    el.style.fontFamily = l === 'si' ? siFont : enFont;
+  });
+  applyLang();
+  renderAll();
+  updateStats();
+}
+
+/* Map translation key → element id (t-{key}) */
+const T_MAP = [
+  ['org-label','t-org-label'], ['org-name','t-org-name'], ['system-name','t-system-name'],
+  ['hdr-items','t-hdr-items'], ['hdr-grand','t-hdr-grand'],
+  ['stat-np-label','t-stat-np-label'], ['stat-np-sub','t-stat-np-sub'],
+  ['stat-rs-label','t-stat-rs-label'], ['stat-rs-sub','t-stat-rs-sub'],
+  ['stat-grand-label','t-stat-grand-label'], ['stat-grand-sub','t-stat-grand-sub'],
+  ['banner-title','t-banner-title'], ['banner-sub','t-banner-sub'],
+  ['banner-np','t-banner-np'], ['banner-rs','t-banner-rs'], ['banner-grand','t-banner-grand'],
+  ['tab-np','t-tab-np'], ['tab-rs','t-tab-rs'],
+  ['form-np-title','t-form-np-title'], ['form-np-sub','t-form-np-sub'],
+  ['form-rs-title','t-form-rs-title'], ['form-rs-sub','t-form-rs-sub'],
+  ['clear-np','t-clear-np'], ['clear-rs','t-clear-rs'],
+  ['fl-brand-np','t-fl-brand-np'], ['fl-desc-np','t-fl-desc-np'],
+  ['fl-qty-np','t-fl-qty-np'],   ['fl-price-np','t-fl-price-np'], ['fl-amt-np','t-fl-amt-np'],
+  ['fl-brand-rs','t-fl-brand-rs'], ['fl-desc-rs','t-fl-desc-rs'],
+  ['fl-qty-rs','t-fl-qty-rs'],   ['fl-price-rs','t-fl-price-rs'], ['fl-amt-rs','t-fl-amt-rs'],
+  ['add-np','t-add-np'], ['add-rs','t-add-rs'],
+  ['btn-docx','t-btn-docx'], ['btn-xlsx','t-btn-xlsx'],
+  ['tbl-np','t-tbl-np'], ['tbl-rs','t-tbl-rs'],
+  ['col-brand-np','t-col-brand-np'], ['col-brand-rs','t-col-brand-rs'],
+  ['col-desc-np','t-col-desc-np'],   ['col-desc-rs','t-col-desc-rs'],
+  ['col-qty-np','t-col-qty-np'],     ['col-qty-rs','t-col-qty-rs'],
+  ['col-price-np','t-col-price-np'], ['col-price-rs','t-col-price-rs'],
+  ['col-amt-np','t-col-amt-np'],     ['col-amt-rs','t-col-amt-rs'],
+  ['col-actions-np','t-col-actions-np'], ['col-actions-rs','t-col-actions-rs'],
+  ['foot-np-label','t-foot-np-label'], ['foot-rs-label','t-foot-rs-label'],
+  ['empty-np-title','t-empty-np-title'], ['empty-np-sub','t-empty-np-sub'],
+  ['empty-rs-title','t-empty-rs-title'], ['empty-rs-sub','t-empty-rs-sub'],
+  ['edit-title','t-edit-title'],
+  ['ml-brand','t-ml-brand'], ['ml-desc','t-ml-desc'],
+  ['ml-qty','t-ml-qty'],     ['ml-price','t-ml-price'], ['ml-amt','t-ml-amt'],
+  ['save-edit','t-save-edit'],
+  ['conf-head','t-conf-head'], ['conf-title','t-conf-title'],
+  ['conf-yes','t-conf-yes'],   ['conf-no','t-conf-no'],
+];
+
+function applyLang() {
+  T_MAP.forEach(([key, elId]) => {
+    const el = document.getElementById(elId);
+    if (el) el.textContent = T(key);
+  });
+  // Placeholders
+  document.getElementById('np-brand').placeholder = T('np-brand-ph');
+  document.getElementById('np-desc').placeholder  = T('np-desc-ph');
+  document.getElementById('rs-brand').placeholder = T('rs-brand-ph');
+  document.getElementById('rs-desc').placeholder  = T('rs-desc-ph');
+  document.getElementById('search-input').placeholder = T('search-ph');
+  // form labels need "* required" re-appended — insert via innerHTML safely
+  ['np','rs'].forEach(cat => {
+    const lbl = document.getElementById(`t-fl-brand-${cat}`);
+    if (lbl) lbl.innerHTML = `${T(`fl-brand-${cat}`)} <span class="req">*</span>`;
+    const dl  = document.getElementById(`t-fl-desc-${cat}`);
+    if (dl) dl.innerHTML  = `${T(`fl-desc-${cat}`)} <span class="req">*</span>`;
+    const ql  = document.getElementById(`t-fl-qty-${cat}`);
+    if (ql) ql.innerHTML  = `${T(`fl-qty-${cat}`)} <span class="req">*</span>`;
+    const pl  = document.getElementById(`t-fl-price-${cat}`);
+    if (pl) pl.innerHTML  = `${T(`fl-price-${cat}`)} <span class="req">*</span>`;
+  });
+  document.title = lang==='si'
+    ? 'DEO කුලියාපිටිය — ප්‍රසම්පාදන පද්ධතිය'
+    : 'DEO Kuliyapitiya — Procurement System';
+}
+
+/* ────────────────────────────────────────
+   TAB SWITCH
+──────────────────────────────────────── */
+function switchTab(cat) {
+  activeCat = cat;
+  document.getElementById('tab-np').className  = 'cat-tab' + (cat==='np'?' np-active':'');
+  document.getElementById('tab-rs').className  = 'cat-tab' + (cat==='rs'?' rs-active':'');
+  document.getElementById('form-np').style.display = cat==='np' ? '' : 'none';
+  document.getElementById('form-rs').style.display = cat==='rs' ? '' : 'none';
+}
+
+/* ────────────────────────────────────────
+   AMOUNT CALC
+──────────────────────────────────────── */
+function calcAmt(cat) {
+  const q = parseFloat(document.getElementById(`${cat}-qty`).value)   || 0;
+  const p = parseFloat(document.getElementById(`${cat}-price`).value) || 0;
+  const el = document.getElementById(`${cat}-amt`);
+  el.textContent = (q > 0 && p >= 0) ? fmtLKR(q * p) : '—';
+}
+function calcModalAmt() {
+  const q = parseFloat(document.getElementById('m-qty').value)   || 0;
+  const p = parseFloat(document.getElementById('m-price').value) || 0;
+  document.getElementById('m-amt').textContent = fmtLKR(q * p);
+}
+
+/* Item detail price display */
+function calcItemAmt(cat) {
+  const p  = parseFloat(document.getElementById(`${cat}-item-price`).value) || 0;
+  const el = document.getElementById(`${cat}-item-amt`);
+  if (cat === 'np') {
+    el.textContent = p >= 0 ? parseFloat(p).toFixed(2) : '—';
+  } else {
+    el.textContent = p >= 0 ? fmtLKR(p) : '—';
+  }
+}
+function calcModalItemAmt() {
+  const p  = parseFloat(document.getElementById('m-item-price').value) || 0;
+  const el = document.getElementById('m-item-amt');
+  if (el) el.textContent = p >= 0 ? (editCat === 'np' ? parseFloat(p).toFixed(2) : fmtLKR(p)) : '—';
+}
+
+/* ────────────────────────────────────────
+   CLEAR FORM
+──────────────────────────────────────── */
+function clearForm(cat) {
+  ['brand','desc','qty','price','quot-date','bid-date','proc-date','purch-date','paid-date','cheque',
+   'item-name','item-code','item-price'].forEach(f => {
+    const el = document.getElementById(`${cat}-${f}`);
+    if (el) el.value = '';
+  });
+  // selects and extra fields
+  ['np-item-condition','np-item-warranty','np-item-delivery',
+   'rs-item-condition','rs-service-type','rs-service-date','rs-item-returned'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById(`${cat}-amt`).textContent = '—';
+  const iad = document.getElementById(`${cat}-item-amt`);
+  if (iad) iad.textContent = '—';
+  document.getElementById(`${cat}-brand`).focus();
+}
+
+/* ────────────────────────────────────────
+   ADD ITEM
+──────────────────────────────────────── */
+function addItem(cat) {
+  const brand = document.getElementById(`${cat}-brand`).value.trim();
+  const desc  = document.getElementById(`${cat}-desc`).value.trim();
+  const qty   = parseFloat(document.getElementById(`${cat}-qty`).value);
+  const price = parseFloat(document.getElementById(`${cat}-price`).value);
+
+  if (!brand)           { toast(T('err-brand'),'err'); document.getElementById(`${cat}-brand`).focus(); return; }
+  if (!desc)            { toast(T('err-desc'),'err');  document.getElementById(`${cat}-desc`).focus();  return; }
+  if (!qty || qty <= 0) { toast(T('err-qty'),'err');   document.getElementById(`${cat}-qty`).focus();   return; }
+  if (isNaN(price) || price < 0) { toast(T('err-price'),'err'); document.getElementById(`${cat}-price`).focus(); return; }
+
+  const quotDate  = document.getElementById(`${cat}-quot-date`).value  || '';
+  const bidDate   = document.getElementById(`${cat}-bid-date`).value   || '';
+  const procDate  = document.getElementById(`${cat}-proc-date`).value  || '';
+  const purchDate = document.getElementById(`${cat}-purch-date`).value || '';
+  const paidDate  = document.getElementById(`${cat}-paid-date`).value  || '';
+  const cheque    = document.getElementById(`${cat}-cheque`).value.trim() || '';
+
+  // Details of Purchased Item / Repaired & Serviced
+  const itemName      = (document.getElementById(`${cat}-item-name`)        || {value:''}).value.trim();
+  const itemCode      = (document.getElementById(`${cat}-item-code`)        || {value:''}).value.trim();
+  const itemCondition = cat === 'np'
+    ? (document.getElementById('np-item-condition')  || {value:''}).value
+    : (document.getElementById('rs-item-condition')  || {value:''}).value;
+  const itemWarranty  = (document.getElementById('np-item-warranty')        || {value:''}).value.trim();
+  const itemDelivery  = (document.getElementById('np-item-delivery')        || {value:''}).value;
+  const serviceType   = (document.getElementById('rs-service-type')         || {value:''}).value;
+  const serviceDate   = (document.getElementById('rs-service-date')         || {value:''}).value;
+  const itemReturned  = (document.getElementById('rs-item-returned')        || {value:''}).value;
+  const itemPrice     = parseFloat((document.getElementById(`${cat}-item-price`) || {value:''}).value) || 0;
+
+  DB[cat].push({ id:nid++, brand, desc, qty, price, amount:qty*price, cat,
+    quotDate, bidDate, procDate, purchDate, paidDate, cheque,
+    itemName, itemCode, itemCondition,
+    itemWarranty, itemDelivery, serviceType, serviceDate,
+    itemReturned, itemPrice,
+    ts:new Date().toISOString() });
+  persist();
+  clearForm(cat);
+  renderAll();
+  updateStats();
+  toast(T('ok-added'));
+}
+
+/* ────────────────────────────────────────
+   SORT
+──────────────────────────────────────── */
+function sortTable(cat, field) {
+  if (sort[cat].f === field) sort[cat].asc = !sort[cat].asc;
+  else { sort[cat].f = field; sort[cat].asc = true; }
+  renderAll();
+}
+function getSorted(cat) {
+  const { f, asc } = sort[cat];
+  return [...DB[cat]].sort((a,b) => {
+    let va=a[f], vb=b[f];
+    if (typeof va==='string') { va=va.toLowerCase(); vb=vb.toLowerCase(); }
+    if (va<vb) return asc?-1:1;
+    if (va>vb) return asc?1:-1;
+    return 0;
+  });
+}
+
+/* ────────────────────────────────────────
+   RENDER
+──────────────────────────────────────── */
+function renderAll() {
+  const q = (document.getElementById('search-input').value||'').toLowerCase().trim();
+  let shown = 0;
+
+  ['np','rs'].forEach(cat => {
+    let list = getSorted(cat);
+    if (q) list = list.filter(i => i.brand.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q));
+    shown += list.length;
+
+    const tbody = document.getElementById(`tbody-${cat}`);
+    const empty = document.getElementById(`empty-${cat}`);
+    const foot  = document.getElementById(`foot-${cat}`);
+
+    tbody.innerHTML = '';
+
+    if (list.length === 0) {
+      empty.style.display = '';
+      foot.style.display  = 'none';
+    } else {
+      empty.style.display = 'none';
+      foot.style.display  = '';
+
+      const total    = list.reduce((s,i)=>s+i.amount,0);
+      const totalQty = list.reduce((s,i)=>s+i.qty,0);
+      document.getElementById(`foot-${cat}-val`).textContent  = fmtLKR(total);
+      document.getElementById(`foot-${cat}-left`).textContent =
+        `${list.length} ${T('items-lbl')} · ${totalQty.toLocaleString()} ${T('unit-lbl')}`;
+      document.getElementById(`t-foot-${cat}-label`).textContent = T(`foot-${cat}-label`);
+
+      const editLbl = lang==='si'?'සංස්කරණය':'Edit';
+      const delLbl  = lang==='si'?'මකන්න':'Del';
+      const fmtDate = d => d ? d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1') : '—';
+
+      list.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        const detailsBadge = hasDetails(item)
+          ? `<span style="display:inline-block;padding:1px 7px;border-radius:10px;font-size:9px;font-weight:800;letter-spacing:1px;background:#e0f7ee;color:#1aad6e;border:1px solid #b6ecd5;margin-left:4px">✔ Details</span>`
+          : `<span style="display:inline-block;padding:1px 7px;border-radius:10px;font-size:9px;font-weight:800;letter-spacing:1px;background:#fde8e8;color:#e03c3c;border:1px solid #f8bfbf;margin-left:4px">⚠ No Details</span>`;
+        tr.innerHTML = `
+          <td class="td-no">${String(idx+1).padStart(2,'0')}</td>
+          <td class="td-mono" style="font-size:11.5px">${fmtDate(item.quotDate)}</td>
+          <td class="td-brand">${escH(item.brand)}${detailsBadge}</td>
+          <td>${escH(item.desc)}</td>
+          <td class="td-mono">${item.qty.toLocaleString()}</td>
+          <td class="td-mono">${fmtLKR(item.price)}</td>
+          <td class="td-amount">${fmtLKR(item.amount)}</td>
+          <td class="td-mono" style="font-size:11.5px">${fmtDate(item.bidDate)}</td>
+          <td class="td-mono" style="font-size:11.5px">${fmtDate(item.procDate)}</td>
+          <td class="td-mono" style="font-size:11.5px">${fmtDate(item.purchDate)}</td>
+          <td class="td-mono" style="font-size:11.5px">${fmtDate(item.paidDate)}</td>
+          <td class="td-mono" style="font-size:12px">${escH(item.cheque||'—')}</td>
+          <td><div class="actions-cell">
+            <button class="btn btn-edit btn-sm" onclick="openEdit(${item.id},'${cat}')">✏ ${editLbl}</button>
+            <button class="btn btn-del btn-sm"  onclick="openConfirm(${item.id},'${cat}')">🗑 ${delLbl}</button>
+          </div></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+  });
+
+  const total = DB.np.length + DB.rs.length;
+  document.getElementById('result-count').textContent = q
+    ? `${shown} / ${total} ${T('items-lbl')}`
+    : `${total} ${T('items-lbl')}`;
+}
+
+/* ────────────────────────────────────────
+   STATS
+   Only entries whose "Details" section (③)
+   is filled (itemName is non-empty) contribute
+   to Total Items, Grand Total (header),
+   Normal Purchases, Repair & Services, and
+   Grand Total (dashboard + banner).
+──────────────────────────────────────── */
+function hasDetails(item) {
+  // An entry counts toward dashboard totals when Price (LKR) in the ③ Details section is filled
+  return (parseFloat(item.itemPrice) > 0);
+}
+
+function updateStats() {
+  // Entries with details filled (itemName + itemPrice > 0)
+  const npFilled = DB.np.filter(hasDetails);
+  const rsFilled = DB.rs.filter(hasDetails);
+
+  // Sum the itemPrice values from the ③ Details sections
+  const npT   = npFilled.reduce((s,i)=>s+(i.itemPrice||0), 0);
+  const rsT   = rsFilled.reduce((s,i)=>s+(i.itemPrice||0), 0);
+  const grand = npT + rsT;
+  const filledCount = npFilled.length + rsFilled.length;
+
+  // Dashboard stat cards — show totals from Details section prices
+  document.getElementById('stat-np').textContent    = fmtLKR(npT);
+  document.getElementById('stat-rs').textContent    = fmtLKR(rsT);
+  document.getElementById('stat-grand').textContent = fmtLKR(grand);
+
+  // Header — Total Items count & Grand Total only from filled entries
+  document.getElementById('hdr-count').textContent = filledCount;
+  document.getElementById('hdr-total').textContent = fmtLKR(grand);
+
+  // Banner totals
+  document.getElementById('banner-np').textContent    = fmtLKR(npT);
+  document.getElementById('banner-rs').textContent    = fmtLKR(rsT);
+  document.getElementById('banner-grand').textContent = fmtLKR(grand);
+
+  // Tab counts (show all saved entries)
+  document.getElementById('tc-np').textContent = DB.np.length;
+  document.getElementById('tc-rs').textContent = DB.rs.length;
+}
+
+/* ────────────────────────────────────────
+   EDIT
+──────────────────────────────────────── */
+function openEdit(id, cat) {
+  const item = DB[cat].find(i=>i.id===id);
+  if (!item) return;
+  editId = id; editCat = cat;
+
+  // Style modal head by category
+  document.getElementById('edit-modal-head').className = `modal-head mh-${cat}`;
+  document.getElementById('edit-modal-head').querySelector('.modal-title').textContent = T('edit-title');
+
+  // Update subcategory label colours
+  const sc1 = document.getElementById('edit-subcat1-lbl');
+  const sc2 = document.getElementById('edit-subcat2-lbl');
+  const sc3 = document.getElementById('edit-subcat3-lbl');
+  if (sc1) sc1.className = `subcat-label-${cat}`;
+  if (sc2) sc2.className = `subcat-label-${cat}`;
+  if (sc3) { sc3.className = `subcat-label-${cat}`; sc3.textContent = cat==='np' ? '③ Details of Purchased Item' : '③ Details of Repaired & Serviced'; }
+
+  // Toggle NP/RS-specific detail fields
+  ['m-condition-wrap-np','m-np-warranty-wrap','m-np-delivery-wrap'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.style.display = cat==='np' ? '' : 'none';
+  });
+  ['m-condition-wrap-rs','m-rs-servicetype-wrap','m-rs-servicedate-wrap','m-rs-returned-wrap'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.style.display = cat==='rs' ? '' : 'none';
+  });
+
+  // Update form labels for the editing category
+  ['t-ml-brand','t-ml-desc','t-ml-qty','t-ml-price','t-ml-quot-date'].forEach(elId => {
+    const el = document.getElementById(elId);
+    if (el) el.className = `form-label fl-${cat}`;
+  });
+  // Update all date/cheque labels in edit modal
+  document.querySelectorAll('#edit-modal .form-label').forEach(el => {
+    el.className = `form-label fl-${cat}`;
+  });
+  document.getElementById('t-ml-amt').className = `mab-label ${cat}`;
+  document.getElementById('modal-amt-box').className = `modal-amt-box mab-${cat}`;
+  document.getElementById('btn-save-edit').className = `btn btn-save-${cat}`;
+
+  // Populate
+  document.getElementById('m-brand').value    = item.brand;
+  document.getElementById('m-desc').value     = item.desc;
+  document.getElementById('m-qty').value      = item.qty;
+  document.getElementById('m-price').value    = item.price;
+  document.getElementById('m-amt').textContent = fmtLKR(item.amount);
+  document.getElementById('m-quot-date').value  = item.quotDate  || '';
+  document.getElementById('m-bid-date').value   = item.bidDate   || '';
+  document.getElementById('m-proc-date').value  = item.procDate  || '';
+  document.getElementById('m-purch-date').value = item.purchDate || '';
+  document.getElementById('m-paid-date').value  = item.paidDate  || '';
+  document.getElementById('m-cheque').value     = item.cheque    || '';
+  // Item details
+  document.getElementById('m-item-name').value        = item.itemName       || '';
+  document.getElementById('m-item-code').value        = item.itemCode       || '';
+  document.getElementById('m-item-price').value       = item.itemPrice > 0 ? item.itemPrice : '';
+  const miad = document.getElementById('m-item-amt');
+  if (miad) miad.textContent = item.itemPrice > 0 ? (cat === 'np' ? parseFloat(item.itemPrice).toFixed(2) : fmtLKR(item.itemPrice)) : '—';
+  // Style the item-amt display box to match category
+  if (miad) { miad.className = `amt-display amt-${cat}`; miad.style.minHeight='43px'; miad.style.display='flex'; miad.style.alignItems='center'; }
+  if (cat === 'np') {
+    document.getElementById('m-item-condition-np').value = item.itemCondition || '';
+    document.getElementById('m-item-warranty').value     = item.itemWarranty  || '';
+    document.getElementById('m-item-delivery').value     = item.itemDelivery  || '';
+  } else {
+    document.getElementById('m-item-condition-rs').value = item.itemCondition || '';
+    document.getElementById('m-service-type').value      = item.serviceType   || '';
+    document.getElementById('m-service-date').value      = item.serviceDate   || '';
+    document.getElementById('m-item-returned').value     = item.itemReturned  || '';
+  }
+
+  document.getElementById('edit-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('m-brand').focus(), 280);
+}
+
+function saveEdit() {
+  // Capture into local vars immediately — editCat/editId must not be null
+  const cat = editCat;
+  const eid = editId;
+  if (!cat || eid === null) { toast('No entry selected.','err'); return; }
+
+  const brand = document.getElementById('m-brand').value.trim();
+  const desc  = document.getElementById('m-desc').value.trim();
+  const qty   = parseFloat(document.getElementById('m-qty').value);
+  const price = parseFloat(document.getElementById('m-price').value);
+
+  if (!brand)           { toast(T('err-brand'),'err'); return; }
+  if (!desc)            { toast(T('err-desc'),'err');  return; }
+  if (!qty || qty <= 0) { toast(T('err-qty'),'err');   return; }
+  if (isNaN(price) || price < 0) { toast(T('err-price'),'err'); return; }
+
+  const quotDate  = document.getElementById('m-quot-date').value  || '';
+  const bidDate   = document.getElementById('m-bid-date').value   || '';
+  const procDate  = document.getElementById('m-proc-date').value  || '';
+  const purchDate = document.getElementById('m-purch-date').value || '';
+  const paidDate  = document.getElementById('m-paid-date').value  || '';
+  const cheque    = document.getElementById('m-cheque').value.trim() || '';
+
+  const itemName       = document.getElementById('m-item-name').value.trim();
+  const itemCode       = document.getElementById('m-item-code').value.trim();
+  const itemCondition  = cat === 'np'
+    ? document.getElementById('m-item-condition-np').value
+    : document.getElementById('m-item-condition-rs').value;
+  const itemWarranty  = (document.getElementById('m-item-warranty')  || {value:''}).value.trim();
+  const itemDelivery  = (document.getElementById('m-item-delivery')  || {value:''}).value;
+  const serviceType   = (document.getElementById('m-service-type')   || {value:''}).value;
+  const serviceDate   = (document.getElementById('m-service-date')   || {value:''}).value;
+  const itemReturned  = (document.getElementById('m-item-returned')  || {value:''}).value;
+  const itemPrice     = parseFloat((document.getElementById('m-item-price') || {value:'0'}).value) || 0;
+
+  const idx = DB[cat].findIndex(i => i.id === eid);
+  if (idx < 0) { toast('Entry not found.','err'); return; }
+
+  DB[cat][idx] = { ...DB[cat][idx], brand, desc, qty, price, amount: qty * price,
+    quotDate, bidDate, procDate, purchDate, paidDate, cheque,
+    itemName, itemCode, itemCondition, itemWarranty, itemDelivery,
+    serviceType, serviceDate, itemReturned, itemPrice };
+
+  persist();
+  closeEdit();
+  renderAll();
+  updateStats();
+  toast(T('ok-updated'));
+}
+
+function closeEdit() {
+  document.getElementById('edit-overlay').classList.remove('open');
+  editId = null; editCat = null;
+}
+
+/* ────────────────────────────────────────
+   DELETE
+──────────────────────────────────────── */
+function openConfirm(id, cat) {
+  const item = DB[cat].find(i=>i.id===id);
+  if (!item) return;
+  delId = id; delCat = cat;
+  document.getElementById('t-conf-head').textContent  = T('conf-head');
+  document.getElementById('t-conf-title').textContent = T('conf-title');
+  document.getElementById('t-conf-yes').textContent   = T('conf-yes');
+  document.getElementById('t-conf-no').textContent    = T('conf-no');
+  document.getElementById('conf-msg').innerHTML = `<b>"${escH(item.brand)} — ${escH(item.desc)}"</b>`;
+  document.getElementById('conf-overlay').classList.add('open');
+}
+
+function doDelete() {
+  DB[delCat] = DB[delCat].filter(i=>i.id!==delId);
+  persist();
+  closeConfirm();
+  renderAll();
+  updateStats();
+  toast(T('ok-deleted'), 'warn');
+}
+
+function closeConfirm() {
+  document.getElementById('conf-overlay').classList.remove('open');
+  delId = null; delCat = null;
+}
+
+/* ────────────────────────────────────────
+   EXPORT — XLSX  (per-category, with Details)
+──────────────────────────────────────── */
+function exportXLSX(mode, cat) {
+  mode = mode || 'current';
+  cat  = cat  || 'np';
+  closeDlPanel();
+
+  let data, titleSuffix;
+  if (mode === 'all') {
+    data = [];
+    years.forEach(y => {
+      const yd = DB_ALL[y] || {np:[],rs:[]};
+      (yd[cat] || []).forEach(it => data.push(Object.assign({}, it, {_year: y})));
+    });
+    titleSuffix = (cat==='np'?'NP':'RS') + '_All_Years_' + years[0] + '-' + years[years.length-1];
+  } else {
+    data = DB[cat];
+    titleSuffix = (cat==='np'?'NP':'RS') + '_' + String(activeYear);
+  }
+  if (!data.length) { toast(T('no-data'),'warn'); return; }
+
+  const now     = new Date();
+  const dateStr = now.toLocaleDateString(lang==='si'?'si-LK':'en-GB',{year:'numeric',month:'long',day:'2-digit'});
+  const total   = data.reduce((s,i)=>s+i.amount,0);
+  const fmtDate = d => d ? d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1') : '';
+
+  const catLabel = cat==='np' ? T('rpt-np') : T('rpt-rs');
+
+  // Base columns (quotation + procurement)
+  const baseHdrs = [T('rpt-no'),'Year',cat==='np'?"Seller's Name":T('rpt-brand'),T('rpt-desc'),T('rpt-qty'),T('rpt-price'),T('rpt-amt'),
+                    'Quot. Date','Bid Eval. Date','Procurement Date','Purchased Date','Paid Date','Cheque No.'];
+
+  // Detail columns differ by category (removed: Item Category, Received By, Store Location, Remarks)
+  const npDetailHdrs = ['Item Name','Delivery Date','Price (LKR)'];
+  const rsDetailHdrs = ['Item / Equipment Name','Item Code / Serial No.',
+                        'Type of Service','Service Completion Date','Returned Date',
+                        'Condition After Service','Price (LKR)'];
+  const detailHdrs = cat==='np' ? npDetailHdrs : rsDetailHdrs;
+  const hdrs = [...baseHdrs, ...detailHdrs];
+
+  // Plain number formatter: 3600.00 style
+  const fmtNum = v => v > 0 ? parseFloat(v).toFixed(2) : '';
+
+  const getDetailCells = (it) => {
+    if (cat==='np') return [
+      it.itemName||'', fmtDate(it.itemDelivery),
+      it.itemPrice>0?parseFloat(it.itemPrice).toFixed(2):''
+    ];
+    return [
+      it.itemName||'', it.itemCode||'', it.serviceType||'',
+      fmtDate(it.serviceDate), fmtDate(it.itemReturned),
+      it.itemCondition||'', it.itemPrice>0?parseFloat(it.itemPrice).toFixed(2):''
+    ];
+  };
+
+  const rows = [];
+  rows.push([T('rpt-title')]);
+  rows.push([T('rpt-office')]);
+  rows.push([`${T('date-lbl')}: ${dateStr}`]);
+  rows.push([]);
+  rows.push([`— ${catLabel} —`]);
+  rows.push(hdrs);
+  data.forEach((it,i)=>rows.push([
+    i+1, it._year||activeYear, it.brand, it.desc,
+    it.qty, parseFloat(it.price).toFixed(2), parseFloat(it.amount).toFixed(2),
+    fmtDate(it.quotDate),fmtDate(it.bidDate),fmtDate(it.procDate),fmtDate(it.purchDate),fmtDate(it.paidDate),it.cheque||'',
+    ...getDetailCells(it)
+  ]));
+  rows.push(['','','','','', `${catLabel} Total`, parseFloat(total).toFixed(2)]);
+
+  const totalCols = hdrs.length;
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  // Column widths (16 cols for NP, 20 for RS)
+  const npCols = [{wch:5},{wch:6},{wch:22},{wch:32},{wch:8},{wch:14},{wch:14},{wch:13},{wch:13},{wch:13},{wch:13},{wch:13},{wch:14},{wch:24},{wch:13},{wch:14}];
+  const rsCols = [{wch:5},{wch:6},{wch:22},{wch:32},{wch:8},{wch:14},{wch:14},{wch:13},{wch:13},{wch:13},{wch:13},{wch:13},{wch:14},{wch:24},{wch:18},{wch:16},{wch:14},{wch:13},{wch:13},{wch:14}];
+  ws['!cols'] = cat==='np' ? npCols : rsCols;
+  ws['!merges'] = [
+    {s:{r:0,c:0},e:{r:0,c:totalCols-1}},
+    {s:{r:1,c:0},e:{r:1,c:totalCols-1}},
+    {s:{r:2,c:0},e:{r:2,c:totalCols-1}}
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, cat==='np'?(lang==='si'?'සාමාන්‍ය':'Normal Purchases'):(lang==='si'?'අළුත්වැඩියා':'Repair & Services'));
+  XLSX.writeFile(wb, 'DEO_Kly_Procurement_' + titleSuffix + '_' + now.toISOString().slice(0,10) + '.xlsx');
+  toast(T('xlsx-done'));
+}
+
+/* ────────────────────────────────────────
+   EXPORT — DOCX  (per-category, with Details)
+──────────────────────────────────────── */
+function exportDOCX(mode, cat) {
+  mode = mode || 'current';
+  cat  = cat  || 'np';
+  closeDlPanel();
+
+  let data, titleSuffix;
+  if (mode === 'all') {
+    data = [];
+    years.forEach(y => {
+      const yd = DB_ALL[y] || {np:[],rs:[]};
+      (yd[cat] || []).forEach(it => data.push(Object.assign({}, it, {_year: y})));
+    });
+    titleSuffix = (cat==='np'?'NP':'RS') + '_All_Years_' + years[0] + '-' + years[years.length-1];
+  } else {
+    data = DB[cat];
+    titleSuffix = (cat==='np'?'NP':'RS') + '_' + String(activeYear);
+  }
+  if (!data.length) { toast(T('no-data'),'warn'); return; }
+
+  const now      = new Date();
+  const dateStr  = now.toLocaleDateString(lang==='si'?'si-LK':'en-GB',{year:'numeric',month:'long',day:'2-digit'});
+  const total    = data.reduce((s,i)=>s+i.amount,0);
+  const catLabel = cat==='np' ? T('rpt-np') : T('rpt-rs');
+  const hdrColor = cat==='np' ? '0D2444' : '2C1760';
+  const secColor = cat==='np' ? '0D2444' : '2C1760';
+  const fmtDateD = d => d ? d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1') : '';
+
+  // ── Base columns (same for both)
+  const baseHdrs = [T('rpt-no'),'Year',cat==='np'?"Seller's Name":T('rpt-brand'),T('rpt-desc'),T('rpt-qty'),T('rpt-price'),T('rpt-amt'),
+                    'Quot.Date','Bid Eval.','Procure.','Purchased','Paid','Cheque'];
+
+  // ── Detail columns differ by category (removed: Item Category, Received By, Store Location, Remarks)
+  const npDetailHdrs = ['Item Name','Delivery Date','Price (LKR)'];
+  const rsDetailHdrs = ['Item / Equip. Name','Item Code',
+                        'Type of Service','Service Date','Returned Date',
+                        'Condition','Price (LKR)'];
+  const detailHdrs = cat==='np' ? npDetailHdrs : rsDetailHdrs;
+  const allHdrs = [...baseHdrs, ...detailHdrs];
+  const numCols = allHdrs.length; // 16 (NP) or 20 (RS)
+
+  // Plain number format: 3600.00
+  const fmtAmt = v => parseFloat(v).toFixed(2);
+
+  const getDetailCells = (it) => {
+    if (cat==='np') return [
+      it.itemName||'', fmtDateD(it.itemDelivery),
+      it.itemPrice>0?fmtAmt(it.itemPrice):'—'
+    ];
+    return [
+      it.itemName||'', it.itemCode||'', it.serviceType||'',
+      fmtDateD(it.serviceDate), fmtDateD(it.itemReturned),
+      it.itemCondition||'', it.itemPrice>0?fmtAmt(it.itemPrice):'—'
+    ];
+  };
+
+  // ── Build table XML helpers ──
+  // Widths for NP (16 cols) / RS (20 cols)
+  const npColWidths = [300,500,1100,1700,500,900,900,700,700,700,700,700,700,1300,800,1000];
+  const rsColWidths = [300,500,1100,1700,500,900,900,700,700,700,700,700,700,1300,900,800,800,800,900,1000];
+  const colWidths = cat==='np' ? npColWidths : rsColWidths;
+  const tblGridXml = '<w:tblGrid>' + colWidths.slice(0,numCols).map(w=>`<w:gridCol w:w="${w}"/>`).join('') + '</w:tblGrid>';
+
+  const tblPrXml = `<w:tblPr>
+    <w:tblW w:w="0" w:type="auto"/>
+    <w:tblBorders>
+      <w:top    w:val="single" w:sz="4" w:color="D0DFF0"/>
+      <w:left   w:val="single" w:sz="4" w:color="D0DFF0"/>
+      <w:bottom w:val="single" w:sz="4" w:color="D0DFF0"/>
+      <w:right  w:val="single" w:sz="4" w:color="D0DFF0"/>
+      <w:insideH w:val="single" w:sz="4" w:color="D0DFF0"/>
+      <w:insideV w:val="single" w:sz="4" w:color="D0DFF0"/>
+    </w:tblBorders>
+    <w:tblCellMar>
+      <w:top w:w="70" w:type="dxa"/><w:left w:w="90" w:type="dxa"/>
+      <w:bottom w:w="70" w:type="dxa"/><w:right w:w="90" w:type="dxa"/>
+    </w:tblCellMar></w:tblPr>${tblGridXml}`;
+
+  // Section divider row (spans all cols, coloured background)
+  const mkSectionRow = (label, bg) =>
+    `<w:tr><w:tc>
+      <w:tcPr><w:gridSpan w:val="${numCols}"/><w:shd w:val="solid" w:color="${bg}" w:fill="${bg}"/></w:tcPr>
+      <w:p><w:pPr><w:jc w:val="left"/></w:pPr>
+      <w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="16"/></w:rPr>
+      <w:t xml:space="preserve">${escX(label)}</w:t></w:r></w:p></w:tc></w:tr>`;
+
+  const mkHdr = (bg, cols) =>
+    `<w:tr>${cols.map(c=>`<w:tc>
+      <w:tcPr><w:shd w:val="solid" w:color="${bg}" w:fill="${bg}"/></w:tcPr>
+      <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
+      <w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="15"/></w:rPr>
+      <w:t xml:space="preserve">${escX(c)}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`;
+
+  const mkRow = (cells, idx) => {
+    const bg = idx%2===1?'EEF4FF':'FFFFFF';
+    return `<w:tr>${cells.map((c,ci)=>`<w:tc>
+      <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${bg}"/></w:tcPr>
+      <w:p><w:pPr><w:jc w:val="${ci===0||ci===1||ci===4?'center':'left'}"/></w:pPr>
+      <w:r><w:rPr><w:sz w:val="15"/>${(ci>=4&&ci<=12)?'<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>':''}</w:rPr>
+      <w:t xml:space="preserve">${escX(String(c))}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`;
+  };
+
+  const mkTotal = (label, val, bg) =>
+    `<w:tr>
+      <w:tc><w:tcPr><w:gridSpan w:val="${numCols-1}"/><w:shd w:val="solid" w:color="${bg}" w:fill="${bg}"/></w:tcPr>
+        <w:p><w:pPr><w:jc w:val="right"/></w:pPr>
+        <w:r><w:rPr><w:b/><w:color w:val="F5C55A"/><w:sz w:val="18"/></w:rPr>
+        <w:t>${escX(label)}</w:t></w:r></w:p></w:tc>
+      <w:tc><w:tcPr><w:shd w:val="solid" w:color="${bg}" w:fill="${bg}"/></w:tcPr>
+        <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
+        <w:r><w:rPr><w:b/><w:color w:val="F5C55A"/><w:sz w:val="18"/>
+          <w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/></w:rPr>
+        <w:t>${escX(fmtAmt(val))}</w:t></w:r></w:p></w:tc>
+    </w:tr>`;
+
+  // ── Build rows: first base cols block, then details block
+  const baseColHdrs = baseHdrs;
+  const detailColHdrs = detailHdrs;
+
+  let tableRows = mkSectionRow('① Quotation Details  ·  ② Procurement Dates & Payment', hdrColor);
+  tableRows += mkHdr(hdrColor, allHdrs);
+  data.forEach((it,i) => {
+    const cells = [
+      i+1, String(it._year||activeYear), it.brand, it.desc,
+      it.qty.toLocaleString(), fmtAmt(it.price), fmtAmt(it.amount),
+      fmtDateD(it.quotDate), fmtDateD(it.bidDate), fmtDateD(it.procDate),
+      fmtDateD(it.purchDate), fmtDateD(it.paidDate), it.cheque||'',
+      ...getDetailCells(it)
+    ];
+    tableRows += mkRow(cells, i);
+  });
+  tableRows += mkTotal(`${catLabel} Total`, total, hdrColor);
+
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+  xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="w14"
+  xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml">
+<w:body>
+  <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="80"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:color w:val="0B1F3A"/><w:sz w:val="34"/></w:rPr>
+    <w:t>${escX(T('rpt-title'))}</w:t></w:r></w:p>
+
+  <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="80"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:color w:val="1A4070"/><w:sz w:val="24"/></w:rPr>
+    <w:t>${escX(T('rpt-office'))}</w:t></w:r></w:p>
+
+  <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="220"/></w:pPr>
+    <w:r><w:rPr><w:color w:val="7A93B0"/><w:sz w:val="18"/></w:rPr>
+    <w:t>${escX(T('date-lbl'))}: ${escX(dateStr)} · ${data.length} ${lang==='si'?'අයිතම':'Items'} · ${escX(catLabel)} Total: ${escX(fmtAmt(total))}</w:t></w:r></w:p>
+
+  <w:p><w:pPr><w:spacing w:before="0" w:after="100"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:color w:val="${secColor}"/><w:sz w:val="22"/></w:rPr>
+    <w:t>${cat==='np'?'🛒':'🔧'} ${escX(catLabel)}</w:t></w:r></w:p>
+  <w:tbl>${tblPrXml}${tableRows}</w:tbl>
+
+  <w:p><w:pPr><w:spacing w:before="200" w:after="80"/></w:pPr></w:p>
+  <w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="0" w:type="auto"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="6" w:color="0B1F3A"/>
+        <w:left w:val="single" w:sz="6" w:color="0B1F3A"/>
+        <w:bottom w:val="single" w:sz="6" w:color="0B1F3A"/>
+        <w:right w:val="single" w:sz="6" w:color="0B1F3A"/>
+      </w:tblBorders>
+    </w:tblPr>
+    <w:tblGrid><w:gridCol w:w="11500"/><w:gridCol w:w="1900"/></w:tblGrid>
+    <w:tr>
+      <w:tc><w:tcPr><w:shd w:val="solid" w:color="0B1F3A" w:fill="0B1F3A"/></w:tcPr>
+        <w:p><w:pPr><w:jc w:val="right"/></w:pPr>
+        <w:r><w:rPr><w:b/><w:color w:val="F5C55A"/><w:sz w:val="22"/></w:rPr>
+        <w:t>${escX(catLabel + ' Total')}</w:t></w:r></w:p></w:tc>
+      <w:tc><w:tcPr><w:shd w:val="solid" w:color="0B1F3A" w:fill="0B1F3A"/></w:tcPr>
+        <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
+        <w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="24"/>
+          <w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/></w:rPr>
+        <w:t>${escX(fmtAmt(total))}</w:t></w:r></w:p></w:tc>
+    </w:tr>
+  </w:tbl>
+
+  <w:p><w:pPr><w:spacing w:before="220" w:after="0"/><w:jc w:val="right"/></w:pPr>
+    <w:r><w:rPr><w:i/><w:color w:val="7A93B0"/><w:sz w:val="15"/></w:rPr>
+    <w:t>${escX(T('rpt-footer'))}</w:t></w:r></w:p>
+
+  <w:sectPr>
+    <w:pgMar w:top="720" w:right="500" w:bottom="720" w:left="500" w:header="709" w:footer="709" w:gutter="0"/>
+    <w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>
+  </w:sectPr>
+</w:body></w:document>`;
+
+  buildZip({
+    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`,
+    '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`,
+    'word/document.xml': docXml,
+    'word/styles.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults><w:rPrDefault><w:rPr>
+    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
+    <w:sz w:val="18"/>
+  </w:rPr></w:rPrDefault></w:docDefaults>
+</w:styles>`,
+    'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`,
+  }, 'DEO_Kly_Procurement_' + titleSuffix + '_' + now.toISOString().slice(0,10) + '.docx');
+
+  toast(T('docx-done'));
+}
+
+/* ────────────────────────────────────────
+   MINIMAL ZIP BUILDER
+──────────────────────────────────────── */
+function buildZip(files, filename) {
+  const CRC_TABLE = (()=>{
+    const t=new Uint32Array(256);
+    for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c;}
+    return t;
+  })();
+  const crc32=d=>{let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=CRC_TABLE[(c^d[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;};
+  const enc=new TextEncoder();
+  const u16=n=>{const b=new Uint8Array(2);new DataView(b.buffer).setUint16(0,n,true);return b;};
+  const u32=n=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n,true);return b;};
+  const cat=(...a)=>{const tot=a.reduce((s,x)=>s+x.length,0),o=new Uint8Array(tot);let p=0;for(const x of a){o.set(x,p);p+=x.length;}return o;};
+  const parts=[],central=[];let off=0;
+  for(const[name,content]of Object.entries(files)){
+    const nb=enc.encode(name),db=enc.encode(content),crc=crc32(db);
+    const lh=cat(new Uint8Array([0x50,0x4B,0x03,0x04]),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(db.length),u32(db.length),u16(nb.length),u16(0),nb,db);
+    const ce=cat(new Uint8Array([0x50,0x4B,0x01,0x02]),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(db.length),u32(db.length),u16(nb.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off),nb);
+    parts.push(lh);central.push(ce);off+=lh.length;
+  }
+  const cd=cat(...central),co=off;
+  const eocd=cat(new Uint8Array([0x50,0x4B,0x05,0x06]),u16(0),u16(0),u16(central.length),u16(central.length),u32(cd.length),u32(co),u16(0));
+  const blob=new Blob([cat(...parts,cd,eocd)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* ────────────────────────────────────────
+   KEYBOARD SHORTCUTS
+──────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeEdit(); closeConfirm(); }
+  if (e.key === 'Enter') {
+    const id = document.activeElement?.id || '';
+    if (['np-brand','np-desc','np-qty','np-price'].includes(id) && !document.getElementById('edit-overlay').classList.contains('open')) addItem('np');
+    if (['rs-brand','rs-desc','rs-qty','rs-price'].includes(id) && !document.getElementById('edit-overlay').classList.contains('open')) addItem('rs');
+  }
+});
+
+
+
+
+/* ======================== MULTI-YEAR DB ======================== */
+let DB_ALL = {};
+const persistAll = () => {
+  localStorage.setItem('deo_kly_all', JSON.stringify(DB_ALL));
+  localStorage.setItem('deo_kly_nid', String(nid));
+};
+const hydrateAll = () => {
+  try {
+    const d = localStorage.getItem('deo_kly_all');
+    if (d) {
+      const raw = JSON.parse(d);
+      const fixed = {};
+      Object.keys(raw).forEach(k => fixed[parseInt(k)] = raw[k]);
+      DB_ALL = fixed;
+    }
+    const old = localStorage.getItem('deo_kly_v1');
+    if (old && !d) {
+      const parsed = JSON.parse(old);
+      const y = new Date().getFullYear();
+      DB_ALL[y] = parsed;
+    }
+    const n = localStorage.getItem('deo_kly_nid');
+    if (n) nid = parseInt(n);
+  } catch(e) {}
+};
+
+/* ======================== YEAR MANAGEMENT ======================== */
+let years = [];
+let activeYear = new Date().getFullYear();
+function initYears() {
+  const stored = localStorage.getItem('deo_kly_years');
+  if (stored) years = JSON.parse(stored);
+  else { years = [new Date().getFullYear()]; saveYears(); }
+  years.sort((a,b)=>b-a);
+  if (!years.includes(activeYear)) activeYear = years[0];
+  renderYearBar();
+}
+function saveYears() { localStorage.setItem('deo_kly_years', JSON.stringify(years)); }
+function addPrevYear() {
+  const minY = Math.min(...years);
+  const prevY = minY - 1;
+  if (!years.includes(prevY)) {
+    years.push(prevY);
+    years.sort((a,b)=>b-a);
+    if (!DB_ALL[prevY]) DB_ALL[prevY] = { np: [], rs: [] };
+    saveYears();
+    persistAll();
+    renderYearBar();
+    toast('Year ' + prevY + ' added!');
+  }
+}
+function addNextYear() {
+  const maxY = Math.max(...years);
+  const nextY = maxY + 1;
+  if (!years.includes(nextY)) {
+    years.push(nextY);
+    years.sort((a,b)=>b-a);
+    if (!DB_ALL[nextY]) DB_ALL[nextY] = { np: [], rs: [] };
+    saveYears();
+    persistAll();
+    renderYearBar();
+    toast('Year ' + nextY + ' added!');
+  }
+}
+function switchYear(y) {
+  activeYear = y;
+  DB = DB_ALL[y] || { np: [], rs: [] };
+  DB_ALL[y] = DB;
+  renderYearBar();
+  renderAll();
+  updateStats();
+}
+function deleteYear(y) {
+  if (years.length <= 1) { toast('Cannot delete the only year.', 'err'); return; }
+  if (!confirm('Delete year ' + y + ' and all its data?')) return;
+  years = years.filter(yr => yr !== y);
+  delete DB_ALL[y];
+  if (activeYear === y) activeYear = years[0];
+  DB = DB_ALL[activeYear] || { np: [], rs: [] };
+  saveYears();
+  persistAll();
+  renderYearBar();
+  renderAll();
+  updateStats();
+  toast('Year ' + y + ' deleted.', 'warn');
+}
+function renderYearBar() {
+  const container = document.getElementById('year-tabs');
+  container.innerHTML = '';
+  const sorted = [...years].sort((a,b)=>b-a);
+  sorted.forEach(y => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;align-items:center;gap:3px';
+    const btn = document.createElement('button');
+    btn.className = 'year-btn' + (y === activeYear ? ' active' : '');
+    btn.textContent = y;
+    btn.onclick = () => switchYear(y);
+    wrap.appendChild(btn);
+    if (years.length > 1) {
+      const del = document.createElement('button');
+      del.className = 'year-del-btn';
+      del.textContent = 'x';
+      del.title = 'Delete ' + y;
+      del.onclick = (e) => { e.stopPropagation(); deleteYear(y); };
+      wrap.appendChild(del);
+    }
+    container.appendChild(wrap);
+  });
+}
+
+/* ======================== VENDOR MANAGER ======================== */
+let vendors = [];
+let vendorCat = 'np';
+function loadVendors() {
+  try {
+    const d = localStorage.getItem('deo_kly_vendors');
+    if (d) vendors = JSON.parse(d);
+    else vendors = ['Singer', 'Samsung', 'Abans', 'Softlogic', 'Damro'];
+  } catch(e) { vendors = []; }
+  renderVendorChips();
+}
+function saveVendors() {
+  localStorage.setItem('deo_kly_vendors', JSON.stringify(vendors));
+  renderVendorChips();
+}
+function openVendorMgr(cat) {
+  vendorCat = cat;
+  renderVendorMgrChips();
+  document.getElementById('vendor-mgr-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('vendor-new-input').focus(), 280);
+}
+function closeVendorMgr() {
+  document.getElementById('vendor-mgr-overlay').classList.remove('open');
+}
+function addVendor() {
+  const val = document.getElementById('vendor-new-input').value.trim();
+  if (!val) return;
+  if (!vendors.includes(val)) { vendors.push(val); saveVendors(); }
+  document.getElementById('vendor-new-input').value = '';
+  renderVendorMgrChips();
+  toast('Vendor "' + val + '" added!');
+}
+function removeVendorByIdx(idx) {
+  vendors.splice(idx, 1);
+  saveVendors();
+  renderVendorMgrChips();
+}
+function selectVendorByIdx(idx) {
+  const name = vendors[idx];
+  document.getElementById(vendorCat + '-brand').value = name;
+  closeVendorMgr();
+  document.getElementById(vendorCat + '-desc').focus();
+  toast('Vendor "' + name + '" selected!');
+}
+function renderVendorMgrChips() {
+  const list = document.getElementById('vendor-chips-list');
+  list.innerHTML = '';
+  vendors.forEach((v, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'vendor-entry-chip';
+    const sp = document.createElement('span');
+    sp.textContent = v;
+    sp.style.cursor = 'pointer';
+    sp.onclick = () => selectVendorByIdx(i);
+    const rmBtn = document.createElement('button');
+    rmBtn.textContent = 'x';
+    rmBtn.title = 'Remove';
+    rmBtn.onclick = () => removeVendorByIdx(i);
+    chip.appendChild(sp);
+    chip.appendChild(rmBtn);
+    list.appendChild(chip);
+  });
+  if (!vendors.length) {
+    list.innerHTML = '<span style="color:var(--ink3);font-size:12px">No vendors yet. Add one above.</span>';
+  }
+}
+function renderVendorChips() {
+  ['np', 'rs'].forEach(cat => {
+    const list = document.getElementById('vendor-list-' + cat);
+    if (!list) return;
+    list.innerHTML = '';
+    vendors.slice(0, 8).forEach((v, i) => {
+      const chip = document.createElement('button');
+      chip.className = 'vendor-chip';
+      chip.textContent = v;
+      chip.onclick = () => {
+        document.getElementById(cat + '-brand').value = v;
+        document.getElementById(cat + '-desc').focus();
+      };
+      list.appendChild(chip);
+    });
+  });
+}
+
+/* ======================== DOWNLOAD PANEL ======================== */
+function showDlPanel() {
+  document.getElementById('dl-current-label').textContent = 'Year ' + activeYear + ' data only';
+  document.getElementById('dl-overlay').classList.add('open');
+}
+function closeDlPanel() {
+  document.getElementById('dl-overlay').classList.remove('open');
+}
+
+/* ────────────────────────────────────────
+   INIT
+──────────────────────────────────────── */
+(function init() {
+  hydrateAll();
+  initYears();
+  DB = DB_ALL[activeYear] || { np: [], rs: [] };
+  DB_ALL[activeYear] = DB;
+  loadVendors();
+  hydrate();
+  document.getElementById('hdr-date').textContent =
+    new Date().toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  applyLang();
+  renderAll();
+  updateStats();
+  document.getElementById('np-brand').focus();
+})();
+</script>
+</body>
+</html>
